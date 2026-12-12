@@ -1,0 +1,84 @@
+{
+  "home": {
+    "label": "Home",
+    "path": "index.htm"
+  },
+  "sections": [
+    {
+      "label": "HTML",
+      "pages": [
+        {
+          "label": "Login page demo",
+          "path": "Webpages/000_HTML/000_Login page demo.htm"
+        },
+        {
+          "label": "Image Gallery",
+          "path": "Webpages/000_HTML/001_Image Gallery.htm"
+        }
+      ]
+    },
+    {
+      "label": "ThreeJS",
+      "pages": [
+        {
+          "label": "ThreeJS test demo",
+          "path": "Webpages/001_ThreeJS/000_ThreeJS test demo.htm"
+        }
+      ]
+    },
+    {
+      "label": "Javascript",
+      "pages": [
+        {
+          "label": "Component Demo",
+          "path": "Webpages/002_Javascript/000_Component Demo.htm"
+        }
+      ]
+    },
+    {
+      "label": "Cybersecurity",
+      "pages": [
+        {
+          "label": "Linux Commands",
+          "path": "Webpages/003_Cybersecurity/000_Linux Commands.htm"
+        },
+        {
+          "label": "Pentesting",
+          "path": "Webpages/003_Cybersecurity/001_Pentesting.htm"
+        },
+        {
+          "label": "Metasploit",
+          "path": "Webpages/003_Cybersecurity/002_Metasploit.htm"
+        },
+        {
+          "label": "VulnVMs",
+          "path": "Webpages/003_Cybersecurity/003_VulnVMs.htm",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "label": "Networking",
+      "pages": [
+        {
+          "label": "Firewall",
+          "path": "Webpages/004_Networking/000_Firewall.htm"
+        },
+        {
+          "label": "SIEMs",
+          "path": "Webpages/004_Networking/001_SIEMs.htm"
+        },
+        {
+          "label": "Pfsense",
+          "path": "Webpages/004_Networking/002_Pfsense.htm",
+          "hidden": true
+        },
+        {
+          "label": "EdgeRouter",
+          "path": "Webpages/004_Networking/003_EdgeRouter.htm",
+          "hidden": true
+        }
+      ]
+    }
+  ]
+}
