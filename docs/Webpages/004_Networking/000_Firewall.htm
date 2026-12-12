@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html>
-    <title>Firewall Rules</title>
+    <title>Firewall Rules | Toh Tze Hsuan</title>
 
     <head>
 
@@ -42,7 +42,7 @@
 
             <div class="content" id="contentContainer1">
                 <div class="component-container table-responsive p-4">
-                    <h1 class="mb-4">What services uses which port?</h1>
+                    <h1 class="mb-4">What services use which port?</h1>
                     <h4 class="">Port and Services Table</h4>
                     <table class="table-bordered border" id="port-table">
                         <tr class="p-0">
@@ -56,31 +56,31 @@
                             <td class="col p-2">53</td>
                             <td class="col p-2">TCP/UDP</td>
                             <td class="col p-2">DNS</td>
-                            <td class="col-8 p-2">Service to reslove domain names</td>
+                            <td class="col-8 p-2">Service to resolve domain names</td>
                             <td class="col p-2">RFC 1035</td>
                         </tr>
                         <tr class="p-0">
                             <td class="col p-2">67</td>
-                            <td class="col p-2">TCP/UDP</td>
+                            <td class="col p-2">UDP</td>
                             <td class="col p-2">DHCP</td>
                             <td class="col-8 p-2">DHCP uses UDP as its transport protocol. DHCP messages from a client to a
                                 server are sent to the 'DHCP server' port (67), and DHCP messages from a server to a client are
-                                sent to the 'DHCP client' port(68). For my home network without a sever we will only allow port
+                                sent to the 'DHCP client' port(68). For my home network without a server we will only allow port
                                 67</td>
                             <td class="col p-2">RFC 2131</td>
                         </tr>
                         <tr class="p-0">
                             <td class="col p-2">80</td>
-                            <td class="col p-2">TCP/UDP</td>
+                            <td class="col p-2">TCP</td>
                             <td class="col p-2">HTTP</td>
                             <td class="col-8 p-2">Required for access to non-HTTPS websites (many sites auto-redirect to HTTPS,
-                                but some content may break. If you want maximum security, considering opening this port if
+                                but some content may break. For maximum security, keep this port closed and consider opening it only if
                                 certain web services don't work). </td>
                             <td class="col p-2">RFC 1945(HTTP)</td>
                         </tr>
                         <tr class="p-0">
                             <td class="col p-2">123</td>
-                            <td class="col p-2">TCP/UDP</td>
+                            <td class="col p-2">UDP</td>
                             <td class="col p-2">NTP</td>
                             <td class="col-8 p-2">NTP (Network Time Protocol) is used to synchronize the clocks of computer
                                 systems across a network</td>
@@ -90,7 +90,7 @@
                             <td class="col p-2">443</td>
                             <td class="col p-2">TCP/UDP</td>
                             <td class="col p-2">HTTPS(TCP), HTTP3/QUIC(UDP)</td>
-                            <td class="col-8 p-2">Used for HTTPS, Which is HTTP over TLS, to encrypt information when
+                            <td class="col-8 p-2">Used for HTTPS, which is HTTP over TLS, to encrypt information when
                                 interacting with a web server</td>
                             <td class="col p-2">RFC 2818(HTTPS), RFC 9000(QUIC)</td>
                         </tr>
@@ -106,7 +106,7 @@
                             <td class="col p-2">1194</td>
                             <td class="col p-2">TCP/UDP</td>
                             <td class="col p-2">OpenVPN</td>
-                            <td class="col-8 p-2">Required for OpenVPN to work(Can be blocked if OpenVPN is not in use)</td>
+                            <td class="col-8 p-2">Required for OpenVPN to work (can be blocked if OpenVPN is not in use)</td>
                             <td class="col p-2"></td>
                         </tr>
                         <tr class="p-0">
@@ -121,7 +121,7 @@
                             <td class="col p-2">TCP</td>
                             <td class="col p-2">Apple Push Notification Service(APNs)</td>
                             <td class="col-8 p-2">Needed if there are Apple products in your network, Used for Apple Push
-                                Notification Service otherwise Apple product may not recieve notification</td>
+                                Notification Service, otherwise Apple products may not receive notifications</td>
                             <td class="col p-2"></td>
                         </tr>
                         <tr class="p-0">
@@ -144,7 +144,7 @@
                             <td class="col p-2">8080</td>
                             <td class="col p-2">TCP</td>
                             <td class="col p-2">Speedtest.net</td>
-                            <td class="col-8 p-2">Used to test Internet speeds for endhosts(Can be blocked if Speedtest.net is
+                            <td class="col-8 p-2">Used to test Internet speeds for end hosts (can be blocked if Speedtest.net is
                                 not in use)</td>
                             <td class="col p-2"></td>
                         </tr>
@@ -152,38 +152,38 @@
                             <td class="col p-2">51820</td>
                             <td class="col p-2">UDP</td>
                             <td class="col p-2">WireGuard</td>
-                            <td class="col-8 p-2">Needed for WireGuard VPN to work(Can be blocked if WireGuard is not in use)
+                            <td class="col-8 p-2">Needed for WireGuard VPN to work (can be blocked if WireGuard is not in use)
                             </td>
                             <td class="col p-2"></td>
                         </tr>
                     </table>
-                    <p class="description">The above is a table with the service that are being used and the respective ports
-                        and protocols, using this table we can decide which port to close or leave open so that there is a
+                    <p class="description">The above is a table of the services that are being used and their respective ports
+                        and protocols. Using this table, we can decide which ports to close or leave open so that there is as
                         little unwanted network traffic as possible.</p>
                 </div>
                 <div class="component-container table-responsive p-4">
-                    <h1 class="mb-4">firewall logging using Zabbix on a Raspberry Pi 4</h1>
+                    <h1 class="mb-4">Firewall logging using Zabbix on a Raspberry Pi 4</h1>
                     <div class="description">
                         <h3 class="">Installing Tailscale for troubleshooting via remote access</h3>
                         <div class="description">
-                            <p class="description">For the following you will need to create an account for Tailscale. after creating an
-                                account and installing Tailscale on the device which you want to use to remotely access Zabbix. For
-                                installation on the Raspberry Pi input the following command in your terminal</p>
-                            <pre>1curl -fsSL https://tailscale.com/install.sh | sh</pre>
+                            <p class="description">For the following you will need to create an account for Tailscale. After creating an
+                                account, install Tailscale on the device that you want to use to access Zabbix remotely. To
+                                install it on the Raspberry Pi, input the following command in your terminal</p>
+                            <pre>curl -fsSL https://tailscale.com/install.sh | sh</pre>
                         </div>
                         <div class="description">
-                            <p class="description">After running the the command Tailscale will be installed and you will need to run
-                                the next command to get start it</p>
+                            <p class="description">After running the command, Tailscale will be installed and you will need to run
+                                the next command to start it</p>
                             <pre>sudo tailscale up</pre>
                         </div>
-                        <p class="description">upon starting Tailscale, if you are not logged in you will recieve a link to log in.
-                            Once you log in, the Raspberry will be connect to the Tailscale network and you should be able to see it
-                            on your admin machines dashboard</p>
+                        <p class="description">Upon starting Tailscale, if you are not logged in you will receive a link to log in.
+                            Once you log in, the Raspberry Pi will be connected to the Tailscale network and you should be able to see it
+                            on your admin machine's dashboard</p>
                     </div>
                     <div class="description">
                         <h3 class="">Configuring VNC on the Raspberry Pi for troubleshooting</h3>
                         <div class="description">
-                            <p class="description">Next, We need to turn on VNC server on the Raspberry Pi so that we can troubleshoot
+                            <p class="description">Next, we need to turn on the VNC server on the Raspberry Pi so that we can troubleshoot
                                 any issues that occur, remotely. To turn it on, type the following into the terminal:</p>
                             <pre>sudo raspi-config</pre>
                         </div>
@@ -200,12 +200,12 @@
                             <img class="img-fluid" src="../../Elements/Networking/Firewall/03_Firewall.png">
                         </div>
                         <div class="description">
-                            <p class="description">Finally, VNC will be enabled(you may need to restart for it to work).</p>
+                            <p class="description">Finally, VNC will be enabled (you may need to restart for it to work).</p>
                             <img class="img-fluid" src="../../Elements/Networking/Firewall/04_Firewall.png">
                         </div>
                         <div class="description">
                             <h3>Installing and configuring Zabbix</h3>
-                            <p class="description">For Zabbix to work we need to install and configure a database for the paspberry pi to remotely store the system logs of the router</p>
+                            <p class="description">For Zabbix to work we need to install and configure a database for the Raspberry Pi to remotely store the system logs of the router</p>
                             <div class="description">
                                 <p class="description">For this system we will be using MariaDB to store the logs, to install MariaDB type the following into the terminal:</p>
                                 <pre>sudo apt install mariadb-server -y</pre>
@@ -213,13 +213,13 @@
                             <div class="description">
                                 <p class="description">After the installation is complete, type the following to start MariaDB:</p>
                                 <pre>systemctl start mariadb</pre>
-                                <p class="description">and type the following to ensure that MariaDB starts in boot:</p>
+                                <p class="description">and type the following to ensure that MariaDB starts on boot:</p>
                                 <pre>systemctl enable mariadb</pre>
                             </div>
                             <div class="description">
                                 <p class="description">Now we will be configuring our Raspberry Pi account for logging in to MariaDB so that we can continue the database configuration</p>
                                 <pre>sudo mysql_secure_installation</pre>
-                                <p class="description">Follow the interactive prompts and change the options as you see fit, but you can follow the steps bellow if you are unsure.</p>
+                                <p class="description">Follow the interactive prompts and change the options as you see fit, but you can follow the steps below if you are unsure.</p>
                                 <pre id="pre1"></pre>
                             </div>
                             <div class="description">
@@ -229,12 +229,12 @@
                                     <ul class="list">
                                         <li>create database <span class="user-input">[Database Name]</span> -- Creates a database with the specified name</li>
                                         <li>character set utf8mb4 -- Defines that the database will be using the <strong>utf8mb4</strong> Character set.</li>
-                                        <li>collate utf8mb4_bin -- Defines that strings will be sort and compared via <strong>utf8mb4_bin.</strong></li>
+                                        <li>collate utf8mb4_bin -- Defines that strings will be sorted and compared via <strong>utf8mb4_bin.</strong></li>
                                     </ul>
                                 </p>
                             </div>
                             <div class="description">   
-                                <p class="description">Now we will create an user to access the database.</p>
+                                <p class="description">Now we will create a user to access the database.</p>
                                 <pre>mysql> create user <span class="user-input">[Username]</span>@localhost identified by '<span class="user-input">[Password]</span>';</pre>
                                 <p class="description">
                                     <ul class="list">
@@ -249,36 +249,39 @@
                                 <pre>mysql> grant all privileges on <span class="user-input">[Database name]</span>.* to <span class="user-input">[Username]</span>@localhost;</pre>
                                 <p class="description">
                                     <ul class="list">
-                                        <li>grant all privileges -- Grants all privileges to the to the specified account for the specified database which include but are not limited to create, select, insert, update, delete, drop, etc.</li>
+                                        <li>grant all privileges -- Grants all privileges to the specified account for the specified database which include but are not limited to create, select, insert, update, delete, drop, etc.</li>
                                         <li>on <span class="user-input">[Database name]</span>.* to <span class="user-input">[Username]</span>@localhost -- Specifies that the privileges are only granted to the user specified connected via the localhost.</li>
                                     </ul>
                                 </p>
                             </div> 
                             <div class="description">   
-                                <p class="description">Here we will specify the privileges for the user that we have created.</p>
+                                <p class="description">Next, we will temporarily allow accounts without the SUPER privilege to create stored functions and triggers, which the Zabbix schema import needs.</p>
                                 <pre>mysql> set global log_bin_trust_function_creators = 1;</pre>
                                 <p class="description">
                                     <ul class="list">
-                                        <li>set global -- Changing a system wide variabl, making it persistent.</li>
-                                        <li>log_bin_trust_function_creators = 1 -- Allows non-super user's stored routines (functions and triggers) to use features that normally require binary-logging-safe definitions.</li>
+                                        <li>set global -- Changes a server-wide variable until the database restarts.</li>
+                                        <li>log_bin_trust_function_creators = 1 -- Allows non-super users' stored routines (functions and triggers) to use features that normally require binary-logging-safe definitions.</li>
                                     </ul>
                                 </p>
                                 <p class="description">Next we will need to exit the MySQL CLI.</p>
                                 <pre>mysql> quit;</pre>
                             </div>
                             <div class="description">   
-                                <p class="description">We will now import the initial schema and data using a script provided by Zabbix(Zabbix needs to be installed for this step to work).</p>
+                                <p class="description">We will now import the initial schema and data using a script provided by Zabbix (Zabbix needs to be installed for this step to work).</p>
                                 <pre>zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz | mysql --default-character-set=utf8mb4 -u <span class="user-input">[Username]</span> -p <span class="user-input">[Database name]</span></pre>
                                 <p class="description">
                                     <ul class="list">
                                         <li>zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz -- Runs the importing script for the initial schema and data provided by Zabbix</li>
-                                        <li>mysql --default-character-set=utf8mb4 -u <span class="user-input">[Username]</span> -p <span class="user-input">[Database name]</span> -- Tells MySQL to connect as the specified user, and defaulting to the database specified and use <strong>utf8mb4</strong> for all character-encoding for the current session</li>
+                                        <li>mysql --default-character-set=utf8mb4 -u <span class="user-input">[Username]</span> -p <span class="user-input">[Database name]</span> -- Tells MySQL to connect as the specified user to the specified database, and to use <strong>utf8mb4</strong> character encoding for the session</li>
                                     </ul>
                                 </p>
                             </div>
                             <div class="description">   
-                                <p class="description">Now we will need to disable log_bin_trust_function_creators to ensure that no one else can execute other scripts and alter the settings we have configured.</p>
-                                <pre id="pre2">zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz | mysql --default-character-set=utf8mb4 -u <span class="user-input">[Username]</span> -p <span class="user-input">[Database name]</span></pre>
+                                <p class="description">Now we will turn log_bin_trust_function_creators back off, so that accounts without the SUPER privilege can no longer create stored functions and triggers.</p>
+                                <pre id="pre2">mysql -u root -p
+[Input Password]
+set global log_bin_trust_function_creators = 0;
+quit;</pre>
                             </div>
                             <div class="description">   
                                 <p class="description">To configure the database for Zabbix server, we will need to input the password for the database by altering the .conf file.</p>
@@ -293,16 +296,16 @@
                                 <pre id="pre5"></pre>
                             </div>
                             <div class="description">   
-                                <p class="description">With the steup done for the Zabbix and the database, you can enter the webserver to follow up with the configuration for your router system logs. Just enter <span class="user-input">localhost:[listening port]</span> into the web browser, after which you and you will be prompted to finish the setup. If you encounter the following while finishing the setup to login, run the command below to genrate the locale packages and restart the system to ensure all changes are updated. Do note that the generating of locale packages may take a while(15 mins, in my case).</p>
+                                <p class="description">With the setup done for Zabbix and the database, you can enter the webserver to follow up with the configuration for your router system logs. Just enter <span class="user-input">localhost:[listening port]</span> into the web browser, after which you will be prompted to finish the setup. If you encounter the following while finishing the setup, run the commands below to generate the locale packages and restart the system to ensure all changes are updated. Do note that the generating of locale packages may take a while (15 minutes, in my case).</p>
                                 <img class="img-fluid" src="../../Elements/Networking/Firewall/05_Firewall.png">
                                 <pre id="pre6"></pre>
                             </div>
                             <div class="description">   
-                                <p class="description">Now we will need to input the <strong>Database, Username for the database and the password for said Username. The reset can be left as is or changed to your liking.</strong></p>
+                                <p class="description">Now we will need to input the <strong>Database, Username for the database and the password for said Username. The rest can be left as is or changed to your liking.</strong></p>
                                 <img class="img-fluid" src="../../Elements/Networking/Firewall/06_Firewall.png">
                             </div>
                             <div class="description">   
-                                <p class="description">With the steup done for the Zabbix and the database, you can enter the webserver to follow up with the configuration for your router system logs. Just enter <span class="user-input">localhost:[listening port]</span> into the web browser and you will be prompted to login. Use the following credential to log in as the Zabbix superuser, were you will be able to access all configuration menus:</p>
+                                <p class="description">With the setup done for Zabbix and the database, you can enter the webserver to follow up with the configuration for your router system logs. Just enter <span class="user-input">localhost:[listening port]</span> into the web browser and you will be prompted to login. Use the following default credentials to log in as the Zabbix superuser, where you will be able to access all configuration menus. Change this password after your first login:</p>
                                 <img class="img-fluid" src="../../Elements/Networking/Firewall/07_Firewall.png">
                                 <pre id="pre7"></pre>
                             </div>
