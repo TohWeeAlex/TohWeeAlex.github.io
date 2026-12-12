@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 
-    <title>Cyberecurity</title>
+    <title>Metasploit Cheatsheet | Toh Tze Hsuan</title>
 
     <head>
 
@@ -31,7 +31,7 @@
 
         <div>
             <p class="m-0 p-4 pb-0">
-                The following is a cheatsheet using my understanding of the tools that have come across while studying and experimenting with pentesting on HackTheBox and TryHackMe.
+                The following is a cheatsheet based on my understanding of the tools I've come across while studying and experimenting with pentesting on HackTheBox and TryHackMe.
             </p>
         </div>
 
@@ -40,12 +40,12 @@
                 <h1 class="mb-4">Metasploit Usage</h1>
                 <div class="description">
                     <h3>Running MSF</h3>
-                    <p>Start MSF by running the following commands in the terminal.</p>
+                    <p>Start MSF by running the following command in the terminal.</p>
                     <pre>msfconsole</pre>
                 </div>
                 <div class="description">
                     <h3>Checking for existing exploits</h3>
-                    <p>You can use the following commands to check if there are any existing exploits depending in the information that you have.</p>
+                    <p>You can use the following commands to check if there are any existing exploits depending on the information that you have.</p>
                     <pre>#search cve:2009 type:exploit
 #search cve:2009 type:exploit platform:-linux
 #search cve:2009 -s name
@@ -70,15 +70,15 @@
                                 </ul>   
                             <li><strong>Evasion</strong></li>
                                 <ul>
-                                    <li>Allows users to generate payload that can evade Antiviruses</li>
+                                    <li>Allows users to generate payloads that can evade antivirus software</li>
                                 </ul> 
                             <li><strong>Exploit</strong></li>
                                 <ul>
-                                    <li>Uses known vulnerabilities to execute arbitary code</li>
+                                    <li>Uses known vulnerabilities to execute arbitrary code</li>
                                 </ul> 
                             <li><strong>Nop</strong></li>
                                 <ul>
-                                    <li>Generate "No Operation" instructions that are of then used in conjuncture with stack buffer overflows</li>
+                                    <li>Generate "No Operation" instructions that are often used in conjunction with stack buffer overflows</li>
                                 </ul> 
                             <li><strong>Payloads</strong></li>
                                 <ul>
@@ -97,13 +97,23 @@
                 </div>
                 <div class="description">
                     <h3>Running exploit</h3>
-                    <p>After finding the right module to run, you can use the following command to run the exploit</p>
-                    <pre>msfconsole</pre>
+                    <p>After finding the right module to run, you can use the following commands to configure and run the exploit</p>
+                    <pre>#use [module path or search result number]
+#show options
+#set RHOSTS [target IP address]
+#set LHOST [your IP address]
+#run</pre>
+                    <ul>
+                        <li><strong>use</strong> -- select the module to work with</li>
+                        <li><strong>show options</strong> -- list the settings the module needs, and which ones are required</li>
+                        <li><strong>set RHOSTS</strong> -- the target machine</li>
+                        <li><strong>set LHOST</strong> -- your machine, for payloads that connect back to you</li>
+                        <li><strong>run</strong> -- launch the module (<strong>exploit</strong> does the same)</li>
+                    </ul>
                 </div>
             </div>
         </div>
 
         <script src="../../Javascript/LightDarkMode.js"></script>
-        <p>To be updated</p>
     </body>
 </html>

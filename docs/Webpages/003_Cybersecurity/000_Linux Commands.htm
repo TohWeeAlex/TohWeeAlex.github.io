@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html>
-    <title>Firewall Rules</title>
+    <title>Linux Commands | Toh Tze Hsuan</title>
 
     <head>
 
@@ -36,7 +36,7 @@
 
         <div>
             <p class="m-0 p-4 pb-0">
-                The following is a cheatsheet for well known linux commands.
+                The following is a cheatsheet for well-known Linux commands.
             </p>
         </div>
 
@@ -50,18 +50,18 @@
                             </th>
                         </tr>      
                         <tr class="p-0">
-                            <th class="col p-2" onclick="sortTable(0)">Command</th>
-                            <th class="col-8 p-2" onclick="sortTable(3)">Usage</th>
-                            <th class="col p-2" onclick="sortTable(4)">Further Information/Documentation(if any)</th>
+                            <th class="col p-2">Command</th>
+                            <th class="col-8 p-2">Usage</th>
+                            <th class="col p-2">Further Information/Documentation (if any)</th>
                         </tr>
                         <!--APT-->
                         <tr class="p-0">
-                            <td class="col p-2">Apt</td>
+                            <td class="col p-2">apt</td>
                             <td class="col-8 p-2">
-                                <p class="m-0">Package manager for linux distros</p>
+                                <p class="m-0">Package manager for Debian-based Linux distros</p>
                                 <ul class="m-0">
                                     <li><strong>apt install [package name] -y</strong> <i>-- Installs package</i></li>
-                                    <li><strong>apt list --installed</strong> <i>-- list installed packages</i></li>
+                                    <li><strong>apt list --installed</strong> <i>-- List installed packages</i></li>
                                     <li><strong>sudo apt update -y && sudo apt full-upgrade -y && sudo apt autoremove -y && sudo apt clean -y && sudo apt autoclean -y</strong> <i>-- One line package updates</i></li>
                                 </ul>
                             </td>
@@ -116,11 +116,20 @@
                                 <p class="m-0">Modifies an existing user</p>
                                 <ul class="m-0">
                                     <li><strong>-g [group name]</strong> <i>-- Changes the user's main group, GROUP MUST EXIST BEFOREHAND</i></li>
-                                    <li><strong>-a -G [group1,group2,group3,...]</strong> <i>-- Specifies which EXISTING group to add the new user to</i></li>
+                                    <li><strong>-a -G [group1,group2,group3,...]</strong> <i>-- Adds the user to these EXISTING groups and keeps their current ones (without -a, -G replaces them)</i></li>
                                     <li><strong>-d [new directory]</strong> <i>-- changes the user's home directory</i></li>
                                     <li><strong>-l [new username]</strong> <i>-- Changes the user's login name</i></li>
                                     <li><strong>-L</strong> <i>-- Locks the account so the user can't log in</i></li>
-                                    <li><strong>-r</strong> <i>-- delete all files in the user's home directory</i></li>
+                                </ul>
+                            </td>
+                            <td class="col p-2"></td>
+                        </tr>
+                        <tr class="p-0">
+                            <td class="col p-2">userdel</td>
+                            <td class="col-8 p-2">
+                                <p class="m-0">Deletes a user from the system</p>
+                                <ul class="m-0">
+                                    <li><strong>-r</strong> <i>-- Also deletes the user's home directory and mail spool</i></li>
                                 </ul>
                             </td>
                             <td class="col p-2"></td>
@@ -130,7 +139,6 @@
             </div>
 
             <script src="../../Javascript/Networking/Firewall_formatting.js"></script>
-        <p>To be updated</p>
 
     </body>
 </html>
