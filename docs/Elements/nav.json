@@ -20,6 +20,10 @@
           "path": "Webpages/003_Cybersecurity/002_Metasploit.htm"
         },
         {
+          "label": "Password Cracking and Hashing",
+          "path": "Webpages/003_Cybersecurity/005_Password Cracking and Hashing.htm"
+        },
+        {
           "label": "VulnVMs",
           "path": "Webpages/003_Cybersecurity/003_VulnVMs.htm",
           "hidden": true
