@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html>
+
+    <title>Windows Troubleshooting | Toh Tze Hsuan</title>
+
+    <head>
+
+        <!-- Load Metadata -->
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <!-- Load CDN CSS -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+        <link rel="stylesheet" href="../../Style/styles.css">
+
+        <!-- Load CDN JS-->
+        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://kit.fontawesome.com/17a7db9b22.js" crossorigin="anonymous"></script>
+
+        <!-- Load External JS -->
+        <script src="../../Javascript/Imports.js"></script>
+        <script src="../../Javascript/LightDarkMode.js"></script>
+
+    </head>
+
+    <body onload="initialMode()">
+
+        <div>
+            <p class="m-0 p-4 pb-0">
+                These are fixes for problems I've run into on my own Windows PCs, the domain-joined clients in my homelab, and the virtual machines I run in VMware Workstation. Each one says what went wrong, what fixed it, and where to read more.
+            </p>
+            <p class="m-0 px-4 pt-2">
+                Jump to:
+                <a href="#install">Installing Windows</a> |
+                <a href="#files">Files and permissions</a> |
+                <a href="#updates">Updates and Windows Security</a> |
+                <a href="#network">Networking</a> |
+                <a href="#domain">Domain clients</a> |
+                <a href="#dev">PowerShell and development</a> |
+                <a href="#hardware">Performance and hardware</a> |
+                <a href="#apps">Apps and games</a> |
+                <a href="#vmware">VMware Workstation</a>
+            </p>
+        </div>
+
+        <div class="content" id="contentContainer">
+            <div>
+                <h1 class="p-4 pb-0" id="install">Installing Windows</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Setting up with a local account</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                Windows 11 setup (OOBE) pushes you to sign in with a Microsoft account. On the network screen, press Shift + F10 to open a Command Prompt and run the command below. It opens a window to create a local account instead.
+                            </p>
+                        </div>
+                        <pre class="light-mode">C:\&gt;start ms-cxh:localonly</pre>
+                        <div class="description">
+                            <p class="m-0">
+                                Microsoft keeps closing these workarounds, and this one has been reported as not working on the newest Windows 11 builds. If it fails, put an unattended answer file (autounattend.xml) on the install USB that creates the local account for you.
+                            </p>
+                        </div>
+                        <p>Link to Documentation: <a href="https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/">https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/</a></p>
+
+                        <h2>Making a Windows image with Clonezilla and Sysprep</h2>
+                        <div class="description">
+                            <p>I use this to set Windows up once and copy the same setup onto several PCs. You need VMware Workstation, Clonezilla Live (the ISO, plus a bootable USB for the target PCs) and a drive or network share to store the image.</p>
+                            <ol class="m-0">
+                                <li>Install Windows in a new VMware virtual machine</li>
+                                <li>Set it up the way you want: updates, apps and settings</li>
+                                <li>Generalize it with Sysprep (command below). This removes PC-specific details such as the computer's SID and the hardware it detected, and makes the next boot start at the setup screens</li>
+                                <li>Don't start Windows in the VM again before capturing the image. If you do, it runs setup and you have to Sysprep it again</li>
+                                <li>Boot the VM from Clonezilla. Attaching the Clonezilla ISO to the VM's CD/DVD drive is easier than booting the USB inside the VM</li>
+                                <li>In Clonezilla choose device-image, pick where to save the image, then savedisk to save the whole disk (saveparts saves single partitions)</li>
+                                <li>To deploy, boot the target PC from the Clonezilla USB and choose restoredisk. The target disk must be at least as large as the VM's disk</li>
+                            </ol>
+                        </div>
+                        <pre class="light-mode">C:\&gt;C:\Windows\System32\Sysprep\sysprep.exe /generalize /oobe /shutdown</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>/generalize -- removes the PC-specific information</li>
+                                <li>/oobe -- starts the setup screens on the next boot</li>
+                                <li>/shutdown -- turns the VM off when it's done, ready for Clonezilla</li>
+                            </ul>
+                        </div>
+                        <p>Link to Documentation: <a href="https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/sysprep--generalize--a-windows-installation">https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/sysprep--generalize--a-windows-installation</a></p>
+                        <p>Clonezilla: <a href="https://clonezilla.org/">https://clonezilla.org/</a></p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="files">Files and permissions</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>"The action can't be completed because the file is open in COM Surrogate"</h2>
+                        <div class="description">
+                            <p>
+                                COM Surrogate (dllhost.exe) runs File Explorer's thumbnail and preview handlers. While it builds a thumbnail or preview of a file, it holds the file open, so Windows won't let you delete, move or rename it.
+                            </p>
+                            <ul class="list">
+                                <li>Close the Preview pane in File Explorer (Alt + P) and try again</li>
+                                <li>End the COM Surrogate process in Task Manager. Windows starts it again when it's needed, so this is safe</li>
+                                <li>If it keeps happening in a folder of videos or images, turn thumbnails off: File Explorer > Options > View > tick "Always show icons, never thumbnails"</li>
+                            </ul>
+                        </div>
+
+                        <h2>"You require permission to make changes to this folder"</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                Your account doesn't own the folder or can't write to it. This often happens with folders copied from another PC or an old drive. Take ownership and give yourself full control from an elevated Command Prompt:
+                            </p>
+                        </div>
+                        <pre class="light-mode">C:\&gt;takeown /f "[folder path]" /r /d y
+C:\&gt;icacls "[folder path]" /grant %username%:F /t</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>takeown /r -- takes ownership of the folder and everything inside it. /d y answers yes to its prompts</li>
+                                <li>icacls /grant %username%:F /t -- gives your account Full control of the folder and everything inside it</li>
+                                <li>In File Explorer it's Properties > Security > Advanced: change the Owner to your account, tick "Replace owner on subcontainers and objects", then give your account Full control</li>
+                                <li>Don't do this to Windows' own folders, such as C:\Windows or C:\Program Files</li>
+                            </ul>
+                        </div>
+                        <p>Link to Documentation: <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/takeown">takeown</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/icacls">icacls</a></p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="updates">Updates and Windows Security</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Defender full scan never finishes</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                A full scan can take hours. If the PC sleeps, hibernates or turns the hard disk off part-way, the scan stalls. Before a long scan, set the power plan so none of that happens (Control Panel > Power Options > Change plan settings > Change advanced power settings), or from an elevated Command Prompt while plugged in:
+                            </p>
+                        </div>
+                        <pre class="light-mode">C:\&gt;powercfg /change standby-timeout-ac 0
+C:\&gt;powercfg /change hibernate-timeout-ac 0
+C:\&gt;powercfg /change disk-timeout-ac 0</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>0 means never. Set them back to your usual values (in minutes) once the scan is done</li>
+                                <li>Use the -dc versions of the same settings for laptops on battery</li>
+                            </ul>
+                        </div>
+                        <p>Link to Documentation: <a href="https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options">https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options</a></p>
+
+                        <h2>"Update for Windows Security platform - KB5007651" keeps coming back</h2>
+                        <div class="description">
+                            <p>The update installs, then shows up again in Windows Update. Clearing the Windows Update cache got it to install properly for me.</p>
+                            <ol class="m-0">
+                                <li>If you use a third-party antivirus, turn its real-time protection off for now. Some antivirus products switch off Defender's antivirus module, which stops this update from registering as installed</li>
+                                <li>In an elevated PowerShell window, stop the update services, clear the cache and start them again (commands below)</li>
+                                <li>Open Settings > Windows Update > Check for updates, install everything it finds and restart</li>
+                                <li>Turn your antivirus back on</li>
+                            </ol>
+                        </div>
+                        <pre class="light-mode">PS&gt;net stop wuauserv
+PS&gt;net stop bits
+PS&gt;Remove-Item -Path C:\Windows\SoftwareDistribution\* -Recurse -Force
+PS&gt;net start wuauserv
+PS&gt;net start bits</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>wuauserv -- the Windows Update service. bits -- the background transfer service it downloads with</li>
+                                <li>SoftwareDistribution only holds downloaded updates and the update history list. Windows rebuilds it on the next check, but the history shown in Settings will be empty</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="network">Networking</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>"Can't connect to this network"</h2>
+                        <div class="description">
+                            <p>When Windows refuses to reconnect to a network that used to work, reset the network stack:</p>
+                            <ol class="m-0">
+                                <li>Settings > Network &amp; internet > Advanced network settings > Network reset. This removes and reinstalls every network adapter, so VPN and VM adapters (VMware, VirtualBox) may need repairing afterwards</li>
+                                <li>Run the commands below in an elevated Command Prompt</li>
+                                <li>Restart the PC</li>
+                            </ol>
+                        </div>
+                        <pre class="light-mode">C:\&gt;ipconfig /flushdns
+C:\&gt;netsh winsock reset</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>ipconfig /flushdns -- clears cached DNS answers</li>
+                                <li>netsh winsock reset -- resets the Winsock catalog, which VPN clients and some antivirus products can leave broken</li>
+                            </ul>
+                        </div>
+
+                        <h2>Windows keeps sending 0.0.0.0.in-addr.arpa lookups</h2>
+                        <div class="description">
+                            <p>
+                                My DNS logs filled up with reverse lookups (PTR queries) for 0.0.0.0, which isn't a real host. I traced them to C:\Windows\System32\perfmon.exe, the process behind Resource Monitor and Performance Monitor. They stopped once I closed it.
+                            </p>
+                            <ul class="list">
+                                <li>If it keeps coming back, check what starts it: Task Manager > Startup apps, and Task Scheduler</li>
+                                <li>Blocking perfmon.exe in Windows Firewall won't stop the lookups. Windows sends DNS queries through its DNS Client service, so the traffic doesn't come from perfmon.exe itself</li>
+                                <li>To find which program is behind lookups like this, Sysmon logs every DNS query with the process that made it (Event ID 22)</li>
+                            </ul>
+                        </div>
+                        <p>Link to Documentation: <a href="https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon">https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon</a></p>
+
+                        <h2>NordVPN connected but no internet</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                In the NordVPN app, if "Stay invisible on LAN" is on, try turning it off. It blocks incoming connections from the local network, and on my network that also stopped the router's replies from reaching the PC.
+                            </p>
+                        </div>
+
+                        <h2>Remote Desktop: resize the remote screen with the window</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                The remote session keeps the resolution it started with. Save the connection as an .rdp file (Show Options > Save As), open it in Notepad and add or change these lines:
+                            </p>
+                        </div>
+                        <pre class="light-mode">dynamic resolution:i:1
+smart sizing:i:1</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>dynamic resolution -- the remote desktop changes resolution to match the window when you resize it</li>
+                                <li>smart sizing -- scales the remote screen to fit the window instead. You can also switch it on from the window's title bar menu (right-click the title bar > Smart sizing)</li>
+                            </ul>
+                        </div>
+                        <p>Link to Documentation: <a href="https://learn.microsoft.com/en-us/azure/virtual-desktop/rdp-properties">https://learn.microsoft.com/en-us/azure/virtual-desktop/rdp-properties</a></p>
+                        <p>Discussion: <a href="https://superuser.com/questions/98494/windows-rdp-possible-to-resize-resolution-on-the-fly">https://superuser.com/questions/98494/windows-rdp-possible-to-resize-resolution-on-the-fly</a></p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="domain">Domain clients (Active Directory)</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Client can't find the domain controller</h2>
+                        <div class="description">
+                            <p class="m-0">Most "domain not found" problems come down to DNS or blocked ports. I work through these checks on the client, in order.</p>
+                        </div>
+                        <h5>1. Check the network profile</h5>
+                        <pre class="light-mode">PS&gt;Get-NetConnectionProfile</pre>
+                        <div class="description">
+                            <p class="m-0">NetworkCategory should say DomainAuthenticated once the client can reach a domain controller. Public or Private means it hasn't found one, and Windows Firewall applies that profile's rules instead of the domain ones.</p>
+                        </div>
+                        <h5>2. Check DNS points at the domain controller</h5>
+                        <pre class="light-mode">C:\&gt;nslookup -type=SRV _ldap._tcp.dc._msdcs.[domain name]</pre>
+                        <div class="description">
+                            <p class="m-0">Clients find domain controllers through these DNS SRV records. If this fails, the client's DNS server is probably the router or a public resolver. It has to be the domain controller, or a DNS server that forwards the domain to it.</p>
+                        </div>
+                        <h5>3. Ask Windows to locate a domain controller</h5>
+                        <pre class="light-mode">C:\&gt;nltest /dsgetdc:[domain name] /force</pre>
+                        <div class="description">
+                            <p class="m-0">/force skips the cached answer and runs a fresh discovery. A working result shows the DC's name and address.</p>
+                        </div>
+                        <h5>4. Test the domain controller's ports</h5>
+                        <pre class="light-mode">PS&gt;Test-NetConnection [DC IP address] -Port [port number]</pre>
+                        <div class="description">
+                            <p class="m-0">TcpTestSucceeded : True means the port is reachable. Start with 53, 88, 389 and 445 from the table below.</p>
+                        </div>
+                        <h5>Ports a client needs to reach on the domain controller</h5>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Service</th>
+                                    <th class="p-2">DC port</th>
+                                    <th class="p-2">Client ports</th>
+                                </tr>
+                                <tr><td class="p-2">RPC Endpoint Mapper</td><td class="p-2">135/TCP</td><td class="p-2">1024-65535/TCP</td></tr>
+                                <tr><td class="p-2">RPC for LSA, SAM, NetLogon</td><td class="p-2">1024-65535/TCP</td><td class="p-2">1024-65535/TCP</td></tr>
+                                <tr><td class="p-2">LDAP</td><td class="p-2">389/TCP/UDP</td><td class="p-2">1024-65535/TCP/UDP</td></tr>
+                                <tr><td class="p-2">LDAP SSL</td><td class="p-2">636/TCP</td><td class="p-2">1024-65535/TCP</td></tr>
+                                <tr><td class="p-2">LDAP Global Catalog</td><td class="p-2">3268/TCP</td><td class="p-2">1024-65535/TCP</td></tr>
+                                <tr><td class="p-2">LDAP Global Catalog SSL</td><td class="p-2">3269/TCP</td><td class="p-2">1024-65535/TCP</td></tr>
+                                <tr><td class="p-2">DNS</td><td class="p-2">53/TCP/UDP</td><td class="p-2">53, 1024-65535/TCP/UDP</td></tr>
+                                <tr><td class="p-2">Kerberos</td><td class="p-2">88/TCP/UDP</td><td class="p-2">1024-65535/TCP/UDP</td></tr>
+                                <tr><td class="p-2">SMB</td><td class="p-2">445/TCP</td><td class="p-2">1024-65535/TCP</td></tr>
+                            </table>
+                        </div>
+                        <div class="description">
+                            <p class="m-0">These are Microsoft's older, wider ranges. On Windows Server 2008 and later, the dynamic RPC ports and the clients' source ports use 49152-65535, so a firewall between clients and DCs can open that range instead of 1024-65535.</p>
+                        </div>
+                        <p>Link to Documentation: <a href="https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts">https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts</a></p>
+
+                        <h2>Group Policy changes not reaching users</h2>
+                        <pre class="light-mode">C:\&gt;gpupdate /force
+C:\&gt;gpupdate /force /sync
+C:\&gt;gpresult /r</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>/force -- reapplies every policy, not just the ones that changed</li>
+                                <li>/sync -- makes the next restart or sign-in apply policy before the desktop loads. Some settings, such as folder redirection and software installation, only apply this way, so gpupdate asks you to sign out or restart</li>
+                                <li>gpresult /r -- lists the GPOs applied to the computer and the user, to confirm the change landed</li>
+                            </ul>
+                        </div>
+                        <p>Link to Documentation: <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/gpupdate">gpupdate</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/gpresult">gpresult</a></p>
+
+                        <h2>UAC prompt freezes after entering admin credentials</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                On a domain client, the UAC prompt hung after I typed admin credentials. Check the "User Account Control:" policies in secpol.msc > Local Policies > Security Options. These are the values on my client:
+                            </p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">User Account Control: policy</th>
+                                    <th class="p-2">Setting</th>
+                                </tr>
+                                <tr><td class="p-2">Admin Approval Mode for the Built-in Administrator account</td><td class="p-2">Enabled</td></tr>
+                                <tr><td class="p-2">Allow remote logon with elevated privileges for domain users in the local Administrators group when Administrator protection is enabled</td><td class="p-2">Not Defined</td></tr>
+                                <tr><td class="p-2">Allow remote logon with elevated privileges for specified domain users and groups when Administrator protection is enabled</td><td class="p-2">Not Defined</td></tr>
+                                <tr><td class="p-2">Allow UIAccess applications to prompt for elevation without using the secure desktop</td><td class="p-2">Disabled</td></tr>
+                                <tr><td class="p-2">Behavior of the elevation prompt for administrators in Admin Approval Mode</td><td class="p-2">Prompt for credentials on the secure desktop</td></tr>
+                                <tr><td class="p-2">Behavior of the elevation prompt for administrators running with Administrator protection</td><td class="p-2">Prompt for credentials on the secure desktop</td></tr>
+                                <tr><td class="p-2">Behavior of the elevation prompt for standard users</td><td class="p-2">Prompt for credentials on the secure desktop</td></tr>
+                                <tr><td class="p-2">Configure type of Admin Approval Mode</td><td class="p-2">Admin Approval Mode with Administrator protection</td></tr>
+                                <tr><td class="p-2">Detect application installations and prompt for elevation</td><td class="p-2">Enabled</td></tr>
+                                <tr><td class="p-2">Only elevate executables that are signed and validated</td><td class="p-2">Disabled</td></tr>
+                                <tr><td class="p-2">Only elevate UIAccess applications that are installed in secure locations</td><td class="p-2">Enabled</td></tr>
+                                <tr><td class="p-2">Run all administrators in Admin Approval Mode</td><td class="p-2">Enabled</td></tr>
+                                <tr><td class="p-2">Switch to the secure desktop when prompting for elevation</td><td class="p-2">Enabled</td></tr>
+                                <tr><td class="p-2">Virtualize file and registry write failures to per-user locations</td><td class="p-2">Enabled</td></tr>
+                            </table>
+                        </div>
+                        <div class="description">
+                            <p class="m-0">
+                                The one to look at first is "Configure type of Admin Approval Mode". Administrator protection is a newer Windows 11 feature that changes how elevation works, and other admins reported UAC elevation breaking on domain PCs in late 2026, so also install the latest cumulative update.
+                            </p>
+                        </div>
+                        <p>Link to Documentation: <a href="https://learn.microsoft.com/en-us/windows/security/application-security/application-control/administrator-protection/">https://learn.microsoft.com/en-us/windows/security/application-security/application-control/administrator-protection/</a></p>
+
+                        <h2>Removing an old or broken user profile</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                Control Panel > User Accounts > User Accounts > Configure advanced user profile properties (on the left). This lists every profile stored on the PC, including domain users who have signed in. Select one and delete it, for example when a user keeps getting a temporary profile. Sign that user out first, and back up anything you need, because deleting removes their folder in C:\Users.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="dev">PowerShell and development</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Scripts and Python virtual environments won't run</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                By default, Windows doesn't let PowerShell run scripts (the execution policy is Restricted), and that includes a venv's Activate.ps1. Allow local scripts for your own account only:
+                            </p>
+                        </div>
+                        <pre class="light-mode">PS&gt;Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+PS&gt;.\.venv\Scripts\Activate.ps1</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>RemoteSigned -- your own scripts run, scripts downloaded from the internet must be signed</li>
+                                <li>-Scope CurrentUser -- only changes it for your account, and doesn't need admin</li>
+                                <li>For a one-off, Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process only lasts until you close that window</li>
+                            </ul>
+                        </div>
+                        <p>Link to Documentation: <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/set-executionpolicy">https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/set-executionpolicy</a></p>
+
+                        <h2>SQL Server 2022 setup: "Could not find the Database Engine startup handle"</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                On some Windows 11 PCs with NVMe drives, the drive reports a sector size larger than 4 KB. SQL Server doesn't support that, so the database engine fails to start during setup. Check the drive first:
+                            </p>
+                        </div>
+                        <pre class="light-mode">C:\&gt;fsutil fsinfo sectorinfo C:</pre>
+                        <div class="description">
+                            <p class="m-0">
+                                If PhysicalBytesPerSectorForAtomicity is larger than 4096, add this registry value in an elevated PowerShell window, restart, and run setup again:
+                            </p>
+                        </div>
+                        <pre class="light-mode">PS&gt;New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\stornvme\Parameters\Device" -Name "ForcedPhysicalSectorSizeInBytes" -PropertyType MultiString -Force -Value "* 4095"</pre>
+                        <p>Link to Documentation: <a href="https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size">https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size</a></p>
+                        <p>Discussion: <a href="https://stackoverflow.com/questions/73963436/unable-to-install-sql-serversetup-exe-exit-code-decimal-2061893606/77740453#77740453">https://stackoverflow.com/questions/73963436/unable-to-install-sql-serversetup-exe-exit-code-decimal-2061893606</a></p>
+                        <h2>VS Code starts slowly or eats CPU and memory</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                VS Code runs as several processes, and most slowdowns come from an extension, the AI chat features, or a very large folder. I work through these steps in order and re-check the startup time after each change, so I know what actually helped. The same steps work on Linux.
+                            </p>
+                        </div>
+                        <h5>1. Measure the startup</h5>
+                        <div class="description">
+                            <p class="m-0">Press F1 and run Developer: Startup Performance. It opens a report of how long each startup phase took and how long each extension took to activate. Note the numbers so you can compare them later.</p>
+                        </div>
+                        <h5>2. Find the process using the resources</h5>
+                        <div class="description">
+                            <p>Open Help > Open Process Explorer. It lists every VS Code process with its CPU and memory use, updating live:</p>
+                            <ul class="list">
+                                <li>window -- the editor itself</li>
+                                <li>extensionHost -- where extensions run. High CPU here usually means an extension, and language servers (such as Pylance) show up under it</li>
+                                <li>shared process -- background work such as extension updates and Settings Sync</li>
+                                <li>fileWatcher -- watches the open folder for changes. High in very large folders</li>
+                                <li>ptyHost -- the integrated terminals</li>
+                            </ul>
+                        </div>
+                        <pre class="light-mode">C:\&gt;code --status</pre>
+                        <div class="description">
+                            <p class="m-0">Run this from a terminal while VS Code is open to take a snapshot of the same process list, plus system details.</p>
+                        </div>
+                        <h5>3. See which extensions are slow</h5>
+                        <div class="description">
+                            <p class="m-0">Press F1 and run Developer: Show Running Extensions. It lists every running extension and how long it took to activate, so the slow ones stand out. The record button in its title bar profiles the extensions while you reproduce the problem.</p>
+                        </div>
+                        <h5>4. Confirm whether it's an extension</h5>
+                        <pre class="light-mode">C:\&gt;code --disable-extensions</pre>
+                        <div class="description">
+                            <p class="m-0">If VS Code starts quickly like this, an extension is the cause. Press F1 and run Help: Start Extension Bisect. It turns off half your extensions at a time and asks whether the problem is still there, until it finds the one responsible.</p>
+                        </div>
+                        <h5>5. Check the AI chat features</h5>
+                        <div class="description">
+                            <ul class="list">
+                                <li>If you don't use them: open Settings, search for "disable AI" and tick Chat: Disable AI Features (chat.disableAIFeatures). This hides the built-in chat and inline suggestions and turns off the Copilot extensions</li>
+                                <li>If you do: saved chat sessions are reloaded with the workspace and can grow to hundreds of MB. Check their size with the command below and delete old sessions you no longer need</li>
+                            </ul>
+                        </div>
+                        <pre class="light-mode">PS&gt;Get-ChildItem "$env:APPDATA\Code\User\workspaceStorage" -Recurse -Directory -Filter chatSessions | ForEach-Object { [pscustomobject]@{ Folder = $_.FullName; MB = [math]::Round((Get-ChildItem $_.FullName -Recurse -File | Measure-Object Length -Sum).Sum / 1MB, 1) } } | Sort-Object MB -Descending</pre>
+                        <div class="description">
+                            <p class="m-0">Lists each workspace's chatSessions folder with its size, biggest first. On Linux the folder is ~/.config/Code/User/workspaceStorage.</p>
+                        </div>
+                        <h5>6. Rule out your settings and the folder</h5>
+                        <pre class="light-mode">C:\&gt;code --profile "Clean"
+C:\&gt;code -n</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>--profile "Clean" -- opens VS Code with a new, empty profile: default settings and no extensions. If that's fast, the problem is in your own profile. Delete the test profile afterwards in the Profiles editor</li>
+                                <li>-n -- opens a new empty window. If only one big folder is slow, stop VS Code from watching and searching generated folders by adding them to files.watcherExclude and search.exclude in Settings, for example **/node_modules/**</li>
+                            </ul>
+                        </div>
+                        <h5>7. Still slow: record a startup profile</h5>
+                        <pre class="light-mode">C:\&gt;code --prof-startup</pre>
+                        <div class="description">
+                            <p class="m-0">Close every VS Code window first. VS Code then starts and saves CPU profiles to your home folder. Attach them to a VS Code GitHub issue, or open them in the Performance tab of Help > Toggle Developer Tools.</p>
+                        </div>
+                        <p>Link to Documentation: <a href="https://github.com/microsoft/vscode/wiki/Performance-Issues">https://github.com/microsoft/vscode/wiki/Performance-Issues</a></p>
+                        <p>AI settings: <a href="https://code.visualstudio.com/docs/agents/reference/ai-settings">https://code.visualstudio.com/docs/agents/reference/ai-settings</a></p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="hardware">Performance and hardware</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Turn off visual effects</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                Search for "Adjust the appearance and performance of Windows" (or run SystemPropertiesPerformance.exe), choose Custom, and untick everything except "Smooth edges of screen fonts". Windows feels snappier, especially in VMs and on older PCs, and text still looks normal. Unticking "Show thumbnails instead of icons" also stops the COM Surrogate file locks above.
+                            </p>
+                        </div>
+
+                        <h2>NVIDIA driver writing too much to the SSD</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                Some recent NVIDIA drivers have a bug where the NVIDIA Display Container service keeps writing log data (nvlog files) to the system drive. This stops it from loading the plugin responsible. Run it in an elevated PowerShell window:
+                            </p>
+                        </div>
+                        <pre class="light-mode">PS&gt;New-Item 'HKLM:\SYSTEM\CurrentControlSet\Services\NVDisplay.ContainerLocalSystem\Parameters\LocalSystem\_nvtopps' -Force | New-ItemProperty -Name DisableLoad -PropertyType DWord -Value 1 -Force
+PS&gt;Restart-Service NVDisplay.ContainerLocalSystem -Force</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>Creates the _nvtopps key with DisableLoad = 1, then restarts the service so it takes effect</li>
+                                <li>To undo it, remove the value and restart the service again:</li>
+                            </ul>
+                        </div>
+                        <pre class="light-mode">PS&gt;Remove-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\NVDisplay.ContainerLocalSystem\Parameters\LocalSystem\_nvtopps' -Name DisableLoad
+PS&gt;Restart-Service NVDisplay.ContainerLocalSystem -Force</pre>
+
+                        <h2>USB mic too quiet even with the levels maxed</h2>
+                        <div class="description">
+                            <ul class="list">
+                                <li>Remove leftover virtual audio drivers (VB-Audio, Voicemeeter and similar) in Device Manager. Use View > Show hidden devices to find them all</li>
+                                <li>Settings > System > Sound > More sound settings > Recording: set the mic as Default Device and Default Communication Device, then Properties > Levels to 100%</li>
+                                <li>In the mic's Properties, Advanced tab: untick both Exclusive Mode options. Enhancements tab (if there is one): turn them off</li>
+                                <li>Restart the Windows Audio service (commands below)</li>
+                                <li>Still quiet: uninstall the mic in Device Manager, restart, plug it back in, and try a USB port on the back of the PC</li>
+                            </ul>
+                        </div>
+                        <pre class="light-mode">C:\&gt;net stop audiosrv
+C:\&gt;net start audiosrv</pre>
+                        <p>Discussion: <a href="https://learn.microsoft.com/en-us/answers/questions/3848626/why-is-my-mic-sound-so-low">https://learn.microsoft.com/en-us/answers/questions/3848626/why-is-my-mic-sound-so-low</a></p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="apps">Apps and games</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Brave: screenshots and videos look too bright</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                Force the browser to use the sRGB color profile: open brave://flags/#force-color-profile, set it to sRGB and relaunch. It works in any Chromium browser (chrome://flags in Chrome, edge://flags in Edge).
+                            </p>
+                        </div>
+
+                        <h2>Steam keeps opening Big Picture mode</h2>
+                        <h5>From the controller's Guide button</h5>
+                        <div class="description">
+                            <p class="m-0">
+                                Steam > Settings > Controller > turn off "Guide Button Focuses Steam". Some people find the button still opens Big Picture after that. The Steam forum thread below has two more workarounds.
+                            </p>
+                        </div>
+                        <p>Discussion: <a href="https://steamcommunity.com/discussions/forum/1/3802778829236587738/#c3802778829237759472">https://steamcommunity.com/discussions/forum/1/3802778829236587738/</a></p>
+                        <h5>Hiding the Big Picture button in the top bar</h5>
+                        <div class="description">
+                            <p>Steam has no setting for this, but you can hide the button by editing one word in the client's CSS:</p>
+                            <ol class="m-0">
+                                <li>Exit Steam completely</li>
+                                <li>Open the CSS file in C:\Program Files (x86)\Steam\steamui\css\ that styles the button. When I did it, the file was chunk~2dcc5aaf7.css and the rule started like the line below</li>
+                                <li>In that rule, change display:flex to display:none, save, and start Steam</li>
+                            </ol>
+                        </div>
+                        <pre class="light-mode">._3LKQ3S_yqrebeNLF6aeiog{color:#67707b;width:32px;height:24px;display:flex;</pre>
+                        <div class="description">
+                            <p class="m-0">Steam updates can replace the file or rename the class, so you may need to find it and redo the edit after an update. For a lasting option, the Millennium skin tool can restyle the client.</p>
+                        </div>
+                        <p>Millennium: <a href="https://github.com/shdwmtr/millennium">https://github.com/shdwmtr/millennium</a></p>
+
+                        <h2>CS2 launch options, fact-checked</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                These are the launch options I used to run, checked against what CS2 actually supports. Most CS:GO-era options do nothing in CS2, and no launch option has been shown to raise FPS.
+                            </p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Option</th>
+                                    <th class="p-2">Verdict</th>
+                                    <th class="p-2">Why</th>
+                                </tr>
+                                <tr><td class="p-2">+engine_low_latency_sleep_after_client_tick true</td><td class="p-2">Keep</td><td class="p-2">A real console variable in the current build</td></tr>
+                                <tr><td class="p-2">-dx12</td><td class="p-2">Remove</td><td class="p-2">CS2 on Windows only runs on DirectX 11 or Vulkan</td></tr>
+                                <tr><td class="p-2">+mat_disable_fancy_blending 1</td><td class="p-2">Remove</td><td class="p-2">Not in the current build</td></tr>
+                                <tr><td class="p-2">+r_drawparticles 0</td><td class="p-2">Remove</td><td class="p-2">Cheat-protected, so it does nothing on normal servers</td></tr>
+                                <tr><td class="p-2">-USEALLAVAILABLECORES</td><td class="p-2">Remove</td><td class="p-2">No documentation for it in CS2</td></tr>
+                                <tr><td class="p-2">-nojoy</td><td class="p-2">Remove</td><td class="p-2">Redundant in CS2</td></tr>
+                                <tr><td class="p-2">-novid</td><td class="p-2">Unconfirmed</td><td class="p-2">Listed for CS2 on the Valve Developer wiki, but marked unconfirmed</td></tr>
+                                <tr><td class="p-2">-softparticlesdefaultoff</td><td class="p-2">Unconfirmed</td><td class="p-2">No proof it does anything in CS2</td></tr>
+                                <tr><td class="p-2">-novr</td><td class="p-2">Unconfirmed</td><td class="p-2">A CS:GO-era option. I couldn't confirm it does anything in CS2</td></tr>
+                            </table>
+                        </div>
+                        <p>Sources: <a href="https://developer.valvesoftware.com/wiki/Command_line_options">Valve Developer Community: Command line options</a>, <a href="https://turbosmurfs.gg/article/cs2-launch-options">CS2 launch options checked against the October 2026 build</a></p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="vmware">VMware Workstation (host)</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description">
+                            <p class="m-0">
+                                Most of these are edits to the VM's .vmx file. Shut the VM down (not suspend), close its tab in VMware Workstation, open the .vmx in a text editor, add the lines, save, and start the VM again.
+                            </p>
+                        </div>
+                        <h2>Turn off suspend for a VM</h2>
+                        <pre class="light-mode">suspend.disabled = "TRUE"</pre>
+                        <div class="description">
+                            <p class="m-0">To allow suspend again, delete the line.</p>
+                        </div>
+
+                        <h2>Keyboard lag in Linux guests</h2>
+                        <pre class="light-mode">keyboard.vusb.enable = "TRUE"</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>Gives the VM a virtual USB keyboard instead of the default emulated one, which fixed the lag for me</li>
+                                <li>If it still lags, also tick "Virtualize IOMMU (IO memory management unit)" in VM Settings > Processors > Virtualization engine, if your CPU offers it</li>
+                            </ul>
+                        </div>
+                        <p>Discussion: <a href="https://community.broadcom.com/vmware-cloud-foundation/discussion/ws-1761-keyboard-lag-with-ubuntu-guest">https://community.broadcom.com/vmware-cloud-foundation/discussion/ws-1761-keyboard-lag-with-ubuntu-guest</a></p>
+
+                        <h2>Can't copy and paste between the host and the VM</h2>
+                        <pre class="light-mode">isolation.tools.copy.disable = "FALSE"
+isolation.tools.paste.disable = "FALSE"
+isolation.tools.dnd.disable = "FALSE"
+isolation.tools.hgfs.disable = "FALSE"</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>copy, paste -- clipboard in both directions</li>
+                                <li>dnd -- drag and drop</li>
+                                <li>hgfs -- shared folders</li>
+                                <li>The guest also needs VMware Tools. For Linux guests that's open-vm-tools-desktop (see the <a href="001_Linux.htm#guest">Linux page</a>)</li>
+                            </ul>
+                        </div>
+
+                        <h2>Export a VM as a single .ova file</h2>
+                        <div class="description">
+                            <p class="m-0">File > Export to OVF, then pick the .ova file type when saving. You get one file to share instead of a folder of .ovf, .vmdk and .mf files.</p>
+                        </div>
+                        <p>Link to Documentation: <a href="https://knowledge.broadcom.com/external/article/373304/exporting-a-virtual-machine-as-a-single.html">https://knowledge.broadcom.com/external/article/373304/exporting-a-virtual-machine-as-a-single.html</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </body>
+</html>

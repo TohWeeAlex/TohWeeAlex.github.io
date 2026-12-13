@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+
+    <title>Router and Firewall Troubleshooting | Toh Tze Hsuan</title>
+
+    <head>
+
+        <!-- Load Metadata -->
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <!-- Load CDN CSS -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+        <link rel="stylesheet" href="../../Style/styles.css">
+
+        <!-- Load CDN JS-->
+        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://kit.fontawesome.com/17a7db9b22.js" crossorigin="anonymous"></script>
+
+        <!-- Load External JS -->
+        <script src="../../Javascript/Imports.js"></script>
+        <script src="../../Javascript/LightDarkMode.js"></script>
+
+    </head>
+
+    <body onload="initialMode()">
+
+        <div>
+            <p class="m-0 p-4 pb-0">
+                These are fixes for the network gear in my homelab: a pfSense firewall, a Ubiquiti EdgeRouter running EdgeOS, and Cisco IOS from my Packet Tracer labs.
+            </p>
+            <p class="m-0 px-4 pt-2">
+                Jump to:
+                <a href="#pfsense">pfSense</a> |
+                <a href="#edgeos">EdgeOS (EdgeRouter)</a> |
+                <a href="#ios">Cisco IOS</a>
+            </p>
+        </div>
+
+        <div class="content" id="contentContainer">
+            <div>
+                <h1 class="p-4 pb-0" id="pfsense">pfSense</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>WAN_DHCP gateway shows as down</h2>
+                        <div class="description">
+                            <p>After a reboot, pfSense showed the WAN gateway as down and nothing could reach the internet.</p>
+                            <ul class="list">
+                                <li>First try Status > Interfaces > WAN > Release, then Renew. This asks the ISP for a new DHCP lease without a reboot</li>
+                                <li>What fixed it for me: unplug the WAN cable, reboot pfSense, and plug the cable back in once pfSense has finished booting</li>
+                                <li>If neither works, power-cycle the ISP's modem or ONT too</li>
+                            </ul>
+                        </div>
+
+                        <h2>Websites stop loading with NordVPN on pfSense</h2>
+                        <div class="description">
+                            <p>With NordVPN running on pfSense, HTTPS sites stopped loading because DNS lookups were failing. These settings in Services > DNS Resolver > General Settings fixed it:</p>
+                            <ul class="list">
+                                <li>Enable Forwarding Mode -- sends DNS queries to the servers set in System > General Setup, instead of pfSense resolving them itself from the root servers</li>
+                                <li>Use SSL/TLS for outgoing DNS Queries to Forwarding Servers -- encrypts those queries with DNS over TLS (port 853)</li>
+                                <li>Respond to incoming SSL/TLS queries from local clients -- lets devices on the LAN use DNS over TLS with pfSense too</li>
+                                <li>Register connected OpenVPN clients in the DNS Resolver -- adds the hostnames of clients connected to an OpenVPN server running on pfSense, so they can be looked up by name</li>
+                            </ul>
+                        </div>
+                        <div class="description">
+                            <p class="m-0">For DNS over TLS, every server in System > General Setup must support it, and each one needs its DNS Hostname filled in so pfSense can check its certificate. For example, 1.1.1.1 with the hostname cloudflare-dns.com.</p>
+                        </div>
+                        <p>Link to Documentation: <a href="https://docs.netgate.com/pfsense/en/latest/services/dns/resolver-config.html">https://docs.netgate.com/pfsense/en/latest/services/dns/resolver-config.html</a></p>
+
+                        <h2>Two NordVPN tunnels on the same pfSense</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                Running two OpenVPN client connections to NordVPN can give both tunnels the same tunnel IP address and gateway, and pfSense can't route through two gateways that share an address. The address is handed out by NordVPN's servers, so it can't be changed on the pfSense side. These threads cover the problem and the workarounds people have tried:
+                            </p>
+                        </div>
+                        <ul>
+                            <li><a href="https://www.reddit.com/r/PFSENSE/comments/1clbgfw/multiple_open_vpn_clients_same_vpn_provider/">Multiple OpenVPN clients, same VPN provider (Reddit)</a></li>
+                            <li><a href="https://www.reddit.com/r/PFSENSE/comments/1c5brk5/two_tunnels_same_gateway/">Two tunnels, same gateway (Reddit)</a></li>
+                            <li><a href="https://forum.netgate.com/topic/176579/different-interfaces-gateways-using-same-ip-address/31">Different interfaces' gateways using the same IP address (Netgate forum)</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="edgeos">EdgeOS (Ubiquiti EdgeRouter)</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>NordVPN on an EdgeRouter</h2>
+                        <div class="description">
+                            <p class="m-0">NordVPN's guide sets up an OpenVPN client on the router. Getting the config files onto the router is easiest over SFTP, so I turned on SSH first using the second guide.</p>
+                        </div>
+                        <ul>
+                            <li><a href="https://support.nordvpn.com/hc/en-us/articles/20321386897041-EdgeRouter-and-Ubiquiti-setup-with-NordVPN">EdgeRouter and Ubiquiti setup with NordVPN</a></li>
+                            <li><a href="https://community.ui.com/questions/How-to-on-accessing-Edge-Router-X-via-SSH-feel-free-to-critique-this-way-I-can-remember/375d4be0-1d05-445f-a37b-4ddf8ecbca65">Accessing an EdgeRouter X over SSH and SFTP</a></li>
+                        </ul>
+
+                        <h2>Firewall rule packet states</h2>
+                        <div class="description">
+                            <p>EdgeOS firewall rules can match on a packet's connection state, which the router tracks with connection tracking (conntrack). A rule with no state selected matches packets in every state.</p>
+                            <ul class="list">
+                                <li>New -- the first packet of a connection the router hasn't seen yet. For TCP that's normally the SYN</li>
+                                <li>Established -- part of a connection the router is already tracking, in either direction</li>
+                                <li>Related -- a new connection that belongs to an existing one, such as an FTP data channel or an ICMP error about a tracked connection</li>
+                                <li>Invalid -- doesn't fit any of the above, for example a stray TCP packet with odd flags. It can be a scan, a full conntrack table, or harmless noise</li>
+                            </ul>
+                        </div>
+                        <div class="description">
+                            <p class="m-0">A typical WAN rule set: allow Established and Related, drop Invalid, and only allow New for services you mean to expose.</p>
+                        </div>
+                        <p>Discussion: <a href="https://community.ui.com/questions/Firewall-rule-is-no-state-selected-same-as-every-state-selected/3396dd18-00db-43eb-9e3c-1d65ae667fd2">https://community.ui.com/questions/Firewall-rule-is-no-state-selected-same-as-every-state-selected/3396dd18-00db-43eb-9e3c-1d65ae667fd2</a></p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="ios">Cisco IOS</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Stuck on "Translating..." after a typo</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                When you mistype a command at the &gt; or # prompt, IOS assumes it's a hostname you want to telnet to and tries to look it up with DNS. In a lab with no DNS server, that hangs for a while. Press Ctrl + Shift + 6 to cancel the lookup. To stop it happening at all:
+                            </p>
+                        </div>
+                        <pre class="light-mode">(config)#no ip domain-lookup</pre>
+                        <div class="description">
+                            <p class="m-0">Turns off DNS lookups on the device. Only use it where the device doesn't need to resolve names.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </body>
+</html>

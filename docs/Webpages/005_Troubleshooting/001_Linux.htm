@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html>
+
+    <title>Linux Troubleshooting | Toh Tze Hsuan</title>
+
+    <head>
+
+        <!-- Load Metadata -->
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <!-- Load CDN CSS -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+        <link rel="stylesheet" href="../../Style/styles.css">
+
+        <!-- Load CDN JS-->
+        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://kit.fontawesome.com/17a7db9b22.js" crossorigin="anonymous"></script>
+
+        <!-- Load External JS -->
+        <script src="../../Javascript/Imports.js"></script>
+        <script src="../../Javascript/LightDarkMode.js"></script>
+
+    </head>
+
+    <body onload="initialMode()">
+
+        <div>
+            <p class="m-0 p-4 pb-0">
+                These are setup notes and fixes for my Linux machines: CachyOS (Arch-based) on my desktop, and the Debian-based VMs I use for labs. Each one says what went wrong, what fixed it, and where to read more.
+            </p>
+            <p class="m-0 px-4 pt-2">
+                Jump to:
+                <a href="#cachyos">CachyOS</a> |
+                <a href="#steam">Steam on Linux</a> |
+                <a href="#debian">Ubuntu and Debian</a> |
+                <a href="#vpn">VPNs</a> |
+                <a href="#guest">Linux as a VM guest</a>
+            </p>
+        </div>
+
+        <div class="content" id="contentContainer">
+            <div>
+                <h1 class="p-4 pb-0" id="cachyos">CachyOS (Arch-based)</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Secure Boot with sbctl</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                To boot CachyOS with Secure Boot on, you create your own Secure Boot keys, enroll them in the firmware and sign the boot files with sbctl. These are the steps for GRUB, which is what I use. Limine, systemd-boot and rEFInd sign things differently, so follow the wiki for those.
+                            </p>
+                        </div>
+                        <h5>1. GRUB only: reinstall GRUB for Secure Boot</h5>
+                        <pre class="light-mode">#sudo grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=cachyos --modules="tpm" --disable-shim-lock</pre>
+                        <h5>2. Put Secure Boot into Setup Mode</h5>
+                        <pre class="light-mode">#systemctl reboot --firmware-setup</pre>
+                        <div class="description">
+                            <p class="m-0">This reboots straight into the firmware settings. Reset Secure Boot to Setup Mode (some boards call it deleting or clearing all Secure Boot keys), then boot back into CachyOS. Some MSI and ASUS boards have no Setup Mode option; the wiki covers those.</p>
+                        </div>
+                        <h5>3. Create your keys and enroll them</h5>
+                        <pre class="light-mode">#sudo pacman -S sbctl
+#sudo sbctl status
+#sudo sbctl create-keys
+#sudo sbctl enroll-keys --microsoft --firmware-builtin
+#sudo sbctl status</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>The first status should show Setup Mode: Enabled. If not, go back to step 2</li>
+                                <li>--microsoft -- also enrolls Microsoft's keys. Keep it if you dual boot Windows, and because some hardware, such as many graphics cards, has firmware signed by Microsoft</li>
+                                <li>--firmware-builtin -- keeps the manufacturer's keys that came with your firmware</li>
+                                <li>The second status should show Setup Mode: Disabled</li>
+                            </ul>
+                        </div>
+                        <h5>4. Sign the boot files</h5>
+                        <pre class="light-mode">#sudo sbctl verify
+#sudo sbctl-batch-sign
+#sudo sbctl verify</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>sbctl verify -- lists the boot files and whether each one is signed</li>
+                                <li>sbctl-batch-sign -- a CachyOS script that signs every unsigned file in that list</li>
+                                <li>Run verify again to check that everything is signed</li>
+                            </ul>
+                        </div>
+                        <h5>5. Turn Secure Boot on</h5>
+                        <div class="description">
+                            <p class="m-0">Reboot into the firmware settings and enable Secure Boot. Back in CachyOS, sudo sbctl status should show Secure Boot: Enabled.</p>
+                        </div>
+                        <p>Link to Documentation: <a href="https://wiki.cachyos.org/configuration/secure_boot_setup/">https://wiki.cachyos.org/configuration/secure_boot_setup/</a></p>
+
+                        <h2>Change the default shell</h2>
+                        <div class="description">
+                            <p class="m-0">CachyOS uses fish as the default shell. To switch your user back to bash:</p>
+                        </div>
+                        <pre class="light-mode">#chsh -s /usr/bin/bash</pre>
+                        <div class="description">
+                            <p class="m-0">Log out and back in for it to apply.</p>
+                        </div>
+                        <p>Link to Documentation: <a href="https://wiki.cachyos.org/configuration/post_install_setup/#changing-the-default-shell">https://wiki.cachyos.org/configuration/post_install_setup/#changing-the-default-shell</a></p>
+
+                        <h2>Install VS Code</h2>
+                        <pre class="light-mode">#paru -S visual-studio-code-bin</pre>
+                        <div class="description">
+                            <p class="m-0">This AUR package is Microsoft's own build, with Microsoft's extension marketplace. The code package in the official repos is the open source build (Code - OSS), which uses the Open VSX marketplace instead, so some extensions are missing.</p>
+                        </div>
+                        <p>Link to Documentation: <a href="https://aur.archlinux.org/packages/visual-studio-code-bin">https://aur.archlinux.org/packages/visual-studio-code-bin</a></p>
+                        <p>Discussion: <a href="https://discuss.cachyos.org/t/has-anyone-installed-visual-studio-code/4053">https://discuss.cachyos.org/t/has-anyone-installed-visual-studio-code/4053</a></p>
+
+                        <h2>Install NordVPN</h2>
+                        <pre class="light-mode">#paru -S nordvpn-bin
+#sudo systemctl enable --now nordvpnd
+#sudo usermod -aG nordvpn $USER</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>nordvpn-bin -- the NordVPN service and the nordvpn command</li>
+                                <li>usermod -aG nordvpn -- lets your user control the service. Log out and back in (or reboot), then run nordvpn login</li>
+                                <li>For the graphical app, also install nordvpn-gui from the AUR</li>
+                            </ul>
+                        </div>
+                        <p>Link to Documentation: <a href="https://aur.archlinux.org/packages/nordvpn-bin">https://aur.archlinux.org/packages/nordvpn-bin</a></p>
+
+                        <h2>Install Tailscale</h2>
+                        <pre class="light-mode">#sudo pacman -S tailscale
+#sudo systemctl enable --now tailscaled
+#sudo tailscale up</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>enable --now -- starts the service now and at every boot</li>
+                                <li>tailscale up -- prints a link to sign in and add this machine to your tailnet</li>
+                            </ul>
+                        </div>
+                        <p>Link to Documentation: <a href="https://tailscale.com/kb/1031/install-linux">https://tailscale.com/kb/1031/install-linux</a></p>
+
+                        <h2>Switch power profiles</h2>
+                        <pre class="light-mode">#powerprofilesctl list
+#powerprofilesctl set performance
+#powerprofilesctl set balanced
+#powerprofilesctl set power-saver</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>list -- shows the profiles your hardware supports and marks the active one with *</li>
+                                <li>sudo usually isn't needed for the user signed in at the machine</li>
+                                <li>The power applet in KDE Plasma's system tray switches the same profiles</li>
+                            </ul>
+                        </div>
+
+                        <h2>Manage Flatpak app permissions</h2>
+                        <pre class="light-mode">#sudo pacman -S flatpak-kcm</pre>
+                        <div class="description">
+                            <p class="m-0">Adds a Flatpak permissions page to KDE System Settings, where you can change what each Flatpak app can access (files, devices, network), like Flatseal but built in.</p>
+                        </div>
+
+                        <h2>Firewall (ufw)</h2>
+                        <pre class="light-mode">#sudo ufw status verbose
+#sudo ufw enable
+#sudo ufw disable
+#sudo ufw allow [port]/tcp</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>status verbose -- whether it's on, the default policies and every rule</li>
+                                <li>allow [port]/tcp -- opens a port, for example 22/tcp for SSH</li>
+                            </ul>
+                        </div>
+                        <p>Link to Documentation: <a href="https://wiki.archlinux.org/title/Uncomplicated_Firewall">https://wiki.archlinux.org/title/Uncomplicated_Firewall</a></p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="steam">Steam on Linux</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>"Processing Vulkan shaders" takes forever</h2>
+                        <div class="description">
+                            <p>Steam compiles each game's shaders before you play. Letting it use more CPU threads speeds this up a lot.</p>
+                            <ol class="m-0">
+                                <li>Exit Steam</li>
+                                <li>Create a file called steam_dev.cfg in your Steam folder (list below). Press Ctrl + H in the file manager to see hidden folders</li>
+                                <li>Add the line below, with the number of CPU threads you want it to use. On an i9-13900K that's up to 32</li>
+                                <li>Start Steam again</li>
+                            </ol>
+                        </div>
+                        <pre class="light-mode">unShaderBackgroundProcessingThreads 8</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>Native Steam -- ~/.local/share/Steam/ (also reachable as ~/.steam/steam/)</li>
+                                <li>Debian and Ubuntu's steam package -- ~/.steam/debian-installation/</li>
+                                <li>Flatpak -- ~/.var/app/com.valvesoftware.Steam/data/Steam/</li>
+                            </ul>
+                        </div>
+                        <h5>Or create it in one line, using every thread</h5>
+                        <pre class="light-mode">#echo "unShaderBackgroundProcessingThreads $(nproc)" &gt; ~/.local/share/Steam/steam_dev.cfg</pre>
+                        <p>Link to Documentation: <a href="https://wiki.archlinux.org/title/Steam">https://wiki.archlinux.org/title/Steam</a></p>
+                        <p>Discussion: <a href="https://steamcommunity.com/discussions/forum/1/4423184732111747107/">https://steamcommunity.com/discussions/forum/1/4423184732111747107/</a></p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="debian">Ubuntu and Debian</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>"The following packages have been kept back"</h2>
+                        <div class="description">
+                            <p>apt upgrade is cautious: it won't install new packages or remove old ones to finish an upgrade. When an update needs that, apt holds it back. The usual reasons:</p>
+                            <ul class="list">
+                                <li>The new version needs a new dependency, or needs one removed</li>
+                                <li>Phased updates -- Ubuntu rolls some updates out to a growing share of machines over a few days. These clear up on their own, so just wait</li>
+                                <li>A manual hold -- someone pinned the package with apt-mark hold</li>
+                            </ul>
+                        </div>
+                        <pre class="light-mode">#apt-mark showhold
+#sudo apt install [package]
+#sudo apt full-upgrade</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>apt-mark showhold -- lists held packages. Release one with sudo apt-mark unhold [package]</li>
+                                <li>apt install [package] -- upgrades just that package and lets apt pull in the new dependencies</li>
+                                <li>apt full-upgrade -- lets apt add and remove packages to finish the whole upgrade. Read the list of removals before you say yes</li>
+                            </ul>
+                        </div>
+                        <p>Discussion: <a href="https://askubuntu.com/questions/601/the-following-packages-have-been-kept-back-why-and-how-do-i-solve-it">https://askubuntu.com/questions/601/the-following-packages-have-been-kept-back-why-and-how-do-i-solve-it</a></p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="vpn">VPNs</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Hack The Box VPN connects but the internet stops working</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                When you import the HTB .ovpn file into NetworkManager, it makes the VPN the default route. All your traffic then tries to go through HTB's lab network, which has no internet access. Tell NetworkManager to use the VPN only for the lab network:
+                            </p>
+                        </div>
+                        <pre class="light-mode">#nmcli connection modify "[HTB VPN name]" ipv4.never-default yes ipv6.never-default yes</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>Do this for each HTB VPN profile you import (Labs, Starting Point, Academy)</li>
+                                <li>In the GUI it's the same as ticking "Use this connection only for resources on its network" in the VPN's IPv4 and IPv6 route settings</li>
+                            </ul>
+                        </div>
+                        <h5>Or skip NetworkManager</h5>
+                        <pre class="light-mode">#sudo openvpn [path to file].ovpn</pre>
+                        <div class="description">
+                            <p class="m-0">Run OpenVPN in a terminal instead and keep that terminal open. Closing it disconnects the VPN.</p>
+                        </div>
+                        <p>Link to Documentation: <a href="https://networkmanager.dev/docs/api/latest/nm-settings-nmcli.html">https://networkmanager.dev/docs/api/latest/nm-settings-nmcli.html</a></p>
+
+                        <h2>NordVPN login doesn't finish</h2>
+                        <div class="description">
+                            <p class="m-0">nordvpn login opens a browser to sign in, but on some setups the browser can't hand the result back to the app. You can pass it over by hand:</p>
+                        </div>
+                        <pre class="light-mode">#nordvpn login
+#nordvpn login --callback "[nordvpn:// link you copied]"</pre>
+                        <div class="description">
+                            <ol class="m-0">
+                                <li>Run nordvpn login and sign in in the browser</li>
+                                <li>When the browser asks to open the NordVPN app, copy the link behind that button instead. It starts with nordvpn://</li>
+                                <li>Pass it to nordvpn login --callback, in quotes</li>
+                            </ol>
+                        </div>
+                        <p>Discussion: <a href="https://askubuntu.com/questions/1384955/cannot-log-into-nord-vpn">https://askubuntu.com/questions/1384955/cannot-log-into-nord-vpn</a></p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="guest">Linux as a VM guest</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>VirtualBox Guest Additions errors</h2>
+                        <div class="description">
+                            <p class="m-0">The Guest Additions build a kernel module, so they need the headers for the kernel you're running. On Debian-based guests (Kali, Ubuntu):</p>
+                        </div>
+                        <pre class="light-mode">#sudo apt update &amp;&amp; sudo apt full-upgrade -y
+#sudo apt install -y build-essential dkms linux-headers-$(uname -r)
+#sudo apt install -y --reinstall virtualbox-guest-x11
+#sudo reboot -f</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>If the upgrade installed a new kernel, reboot before installing the headers, so uname -r matches the new kernel</li>
+                                <li>The other way is VirtualBox's own installer: Devices > Insert Guest Additions CD image, then run VBoxLinuxAdditions.run from the CD as root</li>
+                            </ul>
+                        </div>
+                        <p>Link to Documentation: <a href="https://www.kali.org/docs/virtualization/install-virtualbox-guest-additions/">https://www.kali.org/docs/virtualization/install-virtualbox-guest-additions/</a></p>
+
+                        <h2>VMware shared folders in a Linux guest</h2>
+                        <h5>1. Install VMware's guest tools</h5>
+                        <pre class="light-mode">#sudo apt install -y open-vm-tools open-vm-tools-desktop
+#sudo dnf install -y open-vm-tools open-vm-tools-desktop</pre>
+                        <div class="description">
+                            <p class="m-0">The first is for Debian, Ubuntu and Kali, the second for Fedora and RHEL-based distros. Reboot afterwards.</p>
+                        </div>
+                        <h5>2. Share a folder from the host</h5>
+                        <div class="description">
+                            <p class="m-0">In VMware Workstation: VM > Settings > Options > Shared Folders, choose Always enabled, then Add the folder. These examples call it shared.</p>
+                        </div>
+                        <h5>3. Mount it in the guest</h5>
+                        <pre class="light-mode">#vmware-hgfsclient
+#sudo mkdir -p /mnt/hgfs/shared
+#sudo vmhgfs-fuse .host:/shared /mnt/hgfs/shared -o allow_other -o uid=1000 -o gid=1000</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>vmware-hgfsclient -- lists the folders the host is sharing. If yours isn't there, check step 2</li>
+                                <li>allow_other -- lets users other than root open the files</li>
+                                <li>uid=1000, gid=1000 -- makes your user own the files. 1000 is usually the first user; check yours with id -u and id -g</li>
+                            </ul>
+                        </div>
+                        <h5>4. Mount it at every boot</h5>
+                        <div class="description">
+                            <p class="m-0">The mount above lasts until the VM restarts. To make it permanent, add this line to /etc/fstab (sudo nano /etc/fstab):</p>
+                        </div>
+                        <pre class="light-mode">.host:/shared /mnt/hgfs/shared fuse.vmhgfs-fuse defaults,allow_other,uid=1000,gid=1000,nofail 0 0</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>nofail -- lets the VM keep booting if the share isn't available</li>
+                                <li>Test it with sudo mount -a before you reboot. A mistake in fstab can stop the VM from booting normally</li>
+                            </ul>
+                        </div>
+                        <p>Link to Documentation: <a href="https://www.kali.org/docs/virtualization/install-vmware-guest-tools/">https://www.kali.org/docs/virtualization/install-vmware-guest-tools/</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </body>
+</html>
