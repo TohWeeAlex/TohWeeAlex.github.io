@@ -5,37 +5,6 @@
   },
   "sections": [
     {
-      "label": "HTML",
-      "pages": [
-        {
-          "label": "Login page demo",
-          "path": "Webpages/000_HTML/000_Login page demo.htm"
-        },
-        {
-          "label": "Image Gallery",
-          "path": "Webpages/000_HTML/001_Image Gallery.htm"
-        }
-      ]
-    },
-    {
-      "label": "ThreeJS",
-      "pages": [
-        {
-          "label": "ThreeJS test demo",
-          "path": "Webpages/001_ThreeJS/000_ThreeJS test demo.htm"
-        }
-      ]
-    },
-    {
-      "label": "Javascript",
-      "pages": [
-        {
-          "label": "Component Demo",
-          "path": "Webpages/002_Javascript/000_Component Demo.htm"
-        }
-      ]
-    },
-    {
       "label": "Cybersecurity",
       "pages": [
         {
@@ -54,12 +23,11 @@
           "label": "VulnVMs",
           "path": "Webpages/003_Cybersecurity/003_VulnVMs.htm",
           "hidden": true
-        }
-      ]
-    },
-    {
-      "label": "Networking",
-      "pages": [
+        },
+        {
+          "label": "Memory Forensics",
+          "path": "Webpages/003_Cybersecurity/004_Memory Forensics.htm"
+        },
         {
           "label": "Firewall",
           "path": "Webpages/004_Networking/000_Firewall.htm"
@@ -77,6 +45,49 @@
           "label": "EdgeRouter",
           "path": "Webpages/004_Networking/003_EdgeRouter.htm",
           "hidden": true
+        }
+      ]
+    },
+    {
+      "label": "Tech Demos",
+      "pages": [
+        {
+          "label": "JavaScript Components",
+          "path": "Webpages/002_Javascript/000_Component Demo.htm"
+        },
+        {
+          "label": "Login Page Demo",
+          "path": "Webpages/000_HTML/000_Login page demo.htm"
+        }
+      ]
+    },
+    {
+      "label": "Troubleshooting",
+      "pages": [
+        {
+          "label": "Windows",
+          "path": "Webpages/005_Troubleshooting/000_Windows.htm"
+        },
+        {
+          "label": "Linux",
+          "path": "Webpages/005_Troubleshooting/001_Linux.htm"
+        },
+        {
+          "label": "Routers and Firewalls",
+          "path": "Webpages/005_Troubleshooting/002_Routers and Firewalls.htm"
+        }
+      ]
+    },
+    {
+      "label": "Art",
+      "pages": [
+        {
+          "label": "Art Gallery",
+          "path": "Webpages/000_HTML/001_Image Gallery.htm"
+        },
+        {
+          "label": "3D Model Viewer",
+          "path": "Webpages/001_ThreeJS/000_ThreeJS test demo.htm"
         }
       ]
     }
