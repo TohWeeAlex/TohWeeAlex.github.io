@@ -77,6 +77,12 @@ div.description {
   font-family: "Titillium Web", sans-serif;
 }
 
+/* Let long links and file paths wrap instead of widening the page on phones */
+.content a,
+.description {
+  overflow-wrap: anywhere;
+}
+
 #footer {
   background-color: hsla(0, 0%, 0%, 0.301);
   position: absolute;
