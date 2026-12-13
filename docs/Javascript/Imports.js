@@ -17,9 +17,6 @@
 // on the home page and on pages at any folder depth. "hidden": true keeps a
 // page out of the nav without deleting it. A section with no visible pages is
 // left out too.
-//
-// After adding, renaming or deleting a page in docs/Webpages, run
-// "python tools/build_nav.py" to add or remove it in nav.json.
 
 // The site root is the folder above Javascript/, worked out from this script's
 // own URL. document.currentScript is only set while the script first runs.
@@ -158,6 +155,9 @@ async function getNavBar() {
   document.body.insertBefore(navBar, document.body.firstElementChild);
   initialMode();
 }
+
+// Load the easter eggs (see EasterEggs.js) on every page.
+document.head.append(el("script", { src: siteUrl("Javascript/EasterEggs.js").href }));
 
 // Build the nav once the page has loaded. jQuery, which LightDarkMode.js
 // needs, is loaded before this script on every page, so it's ready by then.

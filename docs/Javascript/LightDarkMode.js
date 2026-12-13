@@ -32,10 +32,8 @@ function darkMode() {
     $("table").removeClass("light-mode");
     // Change session item value
     localStorage.setItem("viewMode", "dark");
-    // switch toggle set
-    document.getElementById("view-mode-desktop").checked = true;
-    document.getElementById("view-mode-mobile").checked = true;
-    console.log("checked")
+    // switch toggle set (the navbar may not be built yet on the first call)
+    $("#view-mode-desktop, #view-mode-mobile").prop("checked", true);
 }
 
 function lightMode() {
@@ -72,10 +70,8 @@ function lightMode() {
     $("table").removeClass("dark-mode");
     // Change session item value
     localStorage.setItem("viewMode", "light");
-    // switch toggle set
-    document.getElementById("view-mode-desktop").checked = false;
-    document.getElementById("view-mode-mobile").checked = false;
-    console.log("not checked")
+    // switch toggle set (the navbar may not be built yet on the first call)
+    $("#view-mode-desktop, #view-mode-mobile").prop("checked", false);
 }
 
 function shylilyMode() {
@@ -154,7 +150,6 @@ function viewChange() {
 }
 
 function initialMode() {
-    console.log("initialMode called")
     switch (localStorage.getItem("viewMode")) {
         case null:
             lightMode();

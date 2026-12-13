@@ -1,0 +1,7 @@
+# Hello, robots. Everything here is open to you.
+User-agent: *
+Allow: /
+
+# Hello, human. You found the first clue.
+# Decode this to get the flag:
+# ZmxhZ3tjdXJpMHMxdHlfMHAzbnNfZDAwcnN9IHwgRWdnIDIgb2YgMjogZmxpcCB0aGUgbGlnaHQgc3dpdGNoIDUgdGltZXMsIGZhc3QuIFRoZW4gdHlwZTogc3VibWl0IDxmbGFnPg==
