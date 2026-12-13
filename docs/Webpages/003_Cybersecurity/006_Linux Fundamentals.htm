@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+
+    <title>Linux Fundamentals | Toh Tze Hsuan</title>
+
+    <head>
+
+        <!-- Load Metadata -->
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <!-- Load CDN CSS -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+        <link rel="stylesheet" href="../../Style/styles.css">
+
+        <!-- Load CDN JS-->
+        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://kit.fontawesome.com/17a7db9b22.js" crossorigin="anonymous"></script>
+
+        <!-- Load External JS -->
+        <script src="../../Javascript/Imports.js"></script>
+        <script src="../../Javascript/LightDarkMode.js"></script>
+
+    </head>
+
+    <body onload="initialMode()">
+
+        <div>
+            <p class="m-0 p-4 pb-0">
+                My notes on how a Linux system is put together, from working through Hack The Box Academy: the parts that make up the OS, how they're layered, where files live, how to move around, and how file permissions work. The <a href="000_Linux Commands.htm">Linux Commands</a> page has the command reference that goes with this.
+            </p>
+            <p class="m-0 px-4 pt-2">
+                Jump to:
+                <a href="#parts">Parts of a Linux system</a> |
+                <a href="#layers">How it's layered</a> |
+                <a href="#fhs">The file system</a> |
+                <a href="#around">Getting around</a> |
+                <a href="#permissions">File permissions</a> |
+                <a href="#prompt">The shell prompt</a>
+            </p>
+        </div>
+
+        <div class="content" id="contentContainer">
+            <div>
+                <h1 class="p-4 pb-0" id="parts">Parts of a Linux system</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Part</th>
+                                    <th class="p-2">What it does</th>
+                                </tr>
+                                <tr><td class="p-2">Bootloader</td><td class="p-2">Runs first and starts the OS by loading the kernel. GRUB is the usual one</td></tr>
+                                <tr><td class="p-2">Kernel</td><td class="p-2">The core of the OS. Manages the hardware (CPU, memory, disks, devices) and shares it out between programs</td></tr>
+                                <tr><td class="p-2">Daemons</td><td class="p-2">Background services that start at boot or login, for things like scheduling, printing and logging</td></tr>
+                                <tr><td class="p-2">Shell</td><td class="p-2">The command-line interpreter you type commands into. Bash is the common default; others include Zsh and Fish</td></tr>
+                                <tr><td class="p-2">Display server</td><td class="p-2">Draws the graphics and handles the mouse and keyboard for GUI apps. X (X11) is the old one; Wayland is now the default on most desktops</td></tr>
+                                <tr><td class="p-2">Desktop environment</td><td class="p-2">The graphical desktop: windows, panels and bundled apps. GNOME, KDE Plasma, Cinnamon and others</td></tr>
+                                <tr><td class="p-2">Utilities</td><td class="p-2">The programs that do the actual work, from ls to a web browser</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="layers">How it's layered</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description">
+                            <p class="m-0">Linux is built in layers, each one talking only to the layer next to it. From the bottom up:</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Layer</th>
+                                    <th class="p-2">Role</th>
+                                </tr>
+                                <tr><td class="p-2">Hardware</td><td class="p-2">The physical machine: CPU, RAM, disks and devices</td></tr>
+                                <tr><td class="p-2">Kernel</td><td class="p-2">Controls the hardware and gives each process its own slice of it, keeping processes from stepping on each other</td></tr>
+                                <tr><td class="p-2">Shell</td><td class="p-2">The command line you use to tell the kernel what to run</td></tr>
+                                <tr><td class="p-2">System utilities</td><td class="p-2">The programs that expose the rest of the OS's features to you</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="fhs">The file system (FHS)</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description">
+                            <p class="m-0">
+                                Linux has no C: or D: drives. Everything hangs off a single root, written /, and other disks and devices are mounted into it as folders. The Filesystem Hierarchy Standard (FHS) says what the top-level folders are for, so the layout is familiar across distros. Run man hier to read it on any machine.
+                            </p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Path</th>
+                                    <th class="p-2">What's in it</th>
+                                </tr>
+                                <tr><td class="p-2">/</td><td class="p-2">The root of everything. All other folders sit under it</td></tr>
+                                <tr><td class="p-2">/bin</td><td class="p-2">Essential command programs (binaries) like ls and cp</td></tr>
+                                <tr><td class="p-2">/boot</td><td class="p-2">The bootloader, the kernel, and what's needed to start up</td></tr>
+                                <tr><td class="p-2">/dev</td><td class="p-2">Device files, one per piece of hardware</td></tr>
+                                <tr><td class="p-2">/etc</td><td class="p-2">System-wide configuration files</td></tr>
+                                <tr><td class="p-2">/home</td><td class="p-2">A folder per user for their own files</td></tr>
+                                <tr><td class="p-2">/lib</td><td class="p-2">Shared libraries the programs need</td></tr>
+                                <tr><td class="p-2">/media</td><td class="p-2">Removable media (USB drives, discs) is mounted here</td></tr>
+                                <tr><td class="p-2">/mnt</td><td class="p-2">A spot to mount other filesystems by hand</td></tr>
+                                <tr><td class="p-2">/opt</td><td class="p-2">Optional, usually third-party, software</td></tr>
+                                <tr><td class="p-2">/root</td><td class="p-2">The root user's home folder (not the same as /)</td></tr>
+                                <tr><td class="p-2">/sbin</td><td class="p-2">Admin-only command programs</td></tr>
+                                <tr><td class="p-2">/tmp</td><td class="p-2">Temporary files, usually wiped at boot. Anyone can write here, so attackers often drop files here</td></tr>
+                                <tr><td class="p-2">/usr</td><td class="p-2">Most installed programs, their libraries and manuals</td></tr>
+                                <tr><td class="p-2">/var</td><td class="p-2">Data that changes: logs, mail, caches. /var/log is the first place I look on a box</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="around">Getting around</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Where am I, and what's here</h2>
+                        <pre class="light-mode">#pwd
+#ls -la
+#cd /var/log
+#tree -L 2 /etc</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>pwd -- prints the full path of the folder you're in</li>
+                                <li>ls -la -- lists everything including hidden files (names starting with a dot), with permissions and sizes</li>
+                                <li>cd -- changes folder. cd on its own goes home, cd .. goes up one</li>
+                                <li>tree -- draws the folder as a tree. -L sets how many levels deep, -a shows hidden files, -d shows folders only</li>
+                            </ul>
+                        </div>
+                        <h2>Reading and editing files</h2>
+                        <pre class="light-mode">#cat notes.txt
+#nano notes.txt
+#vim notes.txt</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>cat -- dumps a file to the screen. Good for short files</li>
+                                <li>nano -- a simple editor; the shortcuts are listed along the bottom (^O save, ^X quit)</li>
+                                <li>vim -- more powerful but modal: press i to type, Esc then :wq to save and quit</li>
+                            </ul>
+                        </div>
+                        <h2>Sending output to a file</h2>
+                        <pre class="light-mode">#echo "first line" > notes.txt
+#echo "another line" >> notes.txt</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>&gt; -- writes the output to a file, replacing whatever was there</li>
+                                <li>&gt;&gt; -- adds the output to the end of the file instead</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="permissions">File permissions</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Reading them</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                ls -l starts each line with ten characters, for example -rwxr-xr--. The first says the type (- a file, d a folder, l a link). The other nine are three sets of read / write / execute, for the owner, the group, and everyone else.
+                            </p>
+                        </div>
+                        <pre class="light-mode">-rwxr-xr--
+ |└┬┘└┬┘└┬┘
+ | |  |  └ others: read only
+ | |  └ group: read + execute
+ | └ owner: read + write + execute
+ └ type: regular file</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>r -- read the file, or list a folder</li>
+                                <li>w -- change the file, or add and remove files in a folder</li>
+                                <li>x -- run the file, or enter a folder (cd into it)</li>
+                            </ul>
+                        </div>
+                        <h2>Setting them with numbers</h2>
+                        <div class="description">
+                            <p class="m-0">Each of r, w, x has a value, and you add them up per set: r = 4, w = 2, x = 1. So rwx = 7, rw = 6, r-x = 5, r = 4.</p>
+                        </div>
+                        <pre class="light-mode">#chmod 764 script.sh</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>7 (owner) = rwx, 6 (group) = rw, 4 (others) = r</li>
+                                <li>A handy one is 600 (owner read/write, nobody else), used for private keys and secrets</li>
+                            </ul>
+                        </div>
+                        <h2>Setting them with letters</h2>
+                        <pre class="light-mode">#chmod u=rwx,g=rx,o=r script.sh
+#chmod +x script.sh
+#chmod -R g+w /srv/shared</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>u owner, g group, o others, a all. = sets exactly, + adds, - removes</li>
+                                <li>+x makes a file runnable, which is what you do before running your own script</li>
+                                <li>-R applies it all the way down a folder</li>
+                            </ul>
+                        </div>
+                        <h2>Changing who owns a file</h2>
+                        <pre class="light-mode">#chown alex:developers report.txt
+#chgrp developers report.txt</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>chown user:group -- sets the owner and group. You usually need sudo for this</li>
+                                <li>chgrp -- changes just the group</li>
+                                <li>Both take -R to apply down a whole folder</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="prompt">The shell prompt</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description">
+                            <p class="m-0">
+                                The prompt Bash shows is set by the PS1 variable, using backslash codes that expand to live values. Handy on a pentest, where I want the user, host and full path visible at a glance. Set it for the session with export, or add it to ~/.bashrc to keep it.
+                            </p>
+                        </div>
+                        <pre class="light-mode">#export PS1="\u@\h:\w\$ "</pre>
+                        <div class="description">
+                            <p class="m-0">That gives something like alex@kali:/var/log$. Some of the codes:</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Code</th>
+                                    <th class="p-2">Expands to</th>
+                                </tr>
+                                <tr><td class="p-2">\u</td><td class="p-2">Username</td></tr>
+                                <tr><td class="p-2">\h / \H</td><td class="p-2">Hostname (short / full)</td></tr>
+                                <tr><td class="p-2">\w</td><td class="p-2">Full path of the current folder</td></tr>
+                                <tr><td class="p-2">\t / \T</td><td class="p-2">Time, 24-hour / 12-hour</td></tr>
+                                <tr><td class="p-2">\d</td><td class="p-2">Date, like Mon Feb 6</td></tr>
+                                <tr><td class="p-2">\n</td><td class="p-2">Newline, to split the prompt over two lines</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </body>
+</html>

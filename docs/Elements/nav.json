@@ -12,6 +12,10 @@
           "path": "Webpages/003_Cybersecurity/000_Linux Commands.htm"
         },
         {
+          "label": "Linux Fundamentals",
+          "path": "Webpages/003_Cybersecurity/006_Linux Fundamentals.htm"
+        },
+        {
           "label": "Pentesting",
           "path": "Webpages/003_Cybersecurity/001_Pentesting.htm"
         },
