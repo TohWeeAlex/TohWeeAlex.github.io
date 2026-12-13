@@ -37,6 +37,10 @@
           "path": "Webpages/003_Cybersecurity/004_Memory Forensics.htm"
         },
         {
+          "label": "Windows Log Analysis",
+          "path": "Webpages/003_Cybersecurity/007_Windows Log Analysis.htm"
+        },
+        {
           "label": "Firewall",
           "path": "Webpages/004_Networking/000_Firewall.htm"
         },

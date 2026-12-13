@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+
+    <title>Windows Log Analysis | Toh Tze Hsuan</title>
+
+    <head>
+
+        <!-- Load Metadata -->
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <!-- Load CDN CSS -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+        <link rel="stylesheet" href="../../Style/styles.css">
+
+        <!-- Load CDN JS-->
+        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://kit.fontawesome.com/17a7db9b22.js" crossorigin="anonymous"></script>
+
+        <!-- Load External JS -->
+        <script src="../../Javascript/Imports.js"></script>
+        <script src="../../Javascript/LightDarkMode.js"></script>
+
+    </head>
+
+    <body onload="initialMode()">
+
+        <div>
+            <p class="m-0 p-4 pb-0">
+                My notes on working out what happened on a Windows machine from the records it keeps. The first lesson: to find out which files were created, modified and deleted, use Eric Zimmerman's MFTECmd to parse the Master File Table ($MFT) and the Update Sequence Number (USN) Journal. Together they show the sequence of events, file by file.
+            </p>
+            <p class="m-0 px-4 pt-2">
+                Jump to:
+                <a href="#ntfs-records">The $MFT and the USN Journal</a> |
+                <a href="#collecting">Getting the files</a> |
+                <a href="#mftecmd">Parsing them with MFTECmd</a> |
+                <a href="#reading">Reading the results</a> |
+                <a href="#sequence">Building the sequence of events</a> |
+                <a href="#tools">Tools</a>
+            </p>
+        </div>
+
+        <div class="content" id="contentContainer">
+            <div>
+                <h1 class="p-4 pb-0" id="ntfs-records">The $MFT and the USN Journal</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <p class="m-0">NTFS, the file system Windows uses, keeps its own records of every file on a drive. Two of them are the most useful for working out what happened to files:</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Record</th>
+                                    <th class="p-2">Where it is</th>
+                                    <th class="p-2">What it tells you</th>
+                                </tr>
+                                <tr><td class="p-2">Master File Table ($MFT)</td><td class="p-2">C:\$MFT, a hidden file at the root of each NTFS drive</td><td class="p-2">One entry for every file and folder on the drive: its name, folder, size and timestamps. When a file is deleted, its entry is only marked as not in use, so the details stay until NTFS reuses the entry for a new file</td></tr>
+                                <tr><td class="p-2">USN Journal ($J)</td><td class="p-2">C:\$Extend\$UsnJrnl:$J, a hidden stream of the $UsnJrnl file</td><td class="p-2">A running log of changes to files: created, written to, renamed or deleted, each with a time and a reason. It has a size limit and the oldest entries get overwritten, so on a busy drive it may only reach back a few days</td></tr>
+                            </table>
+                        </div>
+                        <div class="description">
+                            <p class="m-0">The $MFT shows what each file looks like now. The USN Journal shows the changes that led up to it, in order. Reading them together answers what was created, modified and deleted, and when.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="collecting">Getting the files</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <p class="m-0">Windows keeps both files locked while it's running, so they can't be copied with Explorer or copy. Collect them with a tool that reads the disk directly, from an administrator prompt. Take the $MFT and $J from the same drive at the same time, so they match.</p>
+                        </div>
+                        <h2>KAPE</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">Eric Zimmerman's collection tool. The FileSystem target copies the $MFT, $J, $LogFile, $Boot, $SDS and $T in one go, keeping their original paths under the destination folder. Run it from a USB drive and save to a different drive, so the collection doesn't overwrite evidence on C:.</p>
+                        </div>
+                        <pre class="light-mode">C:\&gt; kape.exe --tsource C: --tdest E:\Evidence --target FileSystem</pre>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>--tsource [drive] -- the drive to collect from</li>
+                                <li>--tdest [folder] -- where to save the copies. Here they end up in E:\Evidence\C\$MFT and E:\Evidence\C\$Extend\$J</li>
+                                <li>--target [name] -- what to collect. FileSystem is the set of NTFS records</li>
+                                <li>--vss -- also collect from the drive's Volume Shadow Copies, for older versions of the files</li>
+                            </ul>
+                        </div>
+                        <h2>Other ways</h2>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>From a disk image: open the image in FTK Imager and export the $MFT and $Extend\$UsnJrnl:$J</li>
+                                <li>On a live machine: MFTECmd can read C:\$MFT directly as administrator. Collecting a copy first is better for an investigation, because the live files keep changing</li>
+                            </ul>
+                        </div>
+                        <h5>Checking the journal on a live machine</h5>
+                        <pre class="light-mode">C:\&gt; fsutil usn queryjournal C:</pre>
+                        <div class="description">
+                            <p class="m-0">Shows whether the USN Journal is turned on for the drive, its maximum size, and the first and next USN numbers. Needs an administrator prompt.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="mftecmd">Parsing them with MFTECmd</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>MFTECmd</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">A command-line tool that turns the raw NTFS files into CSV (or JSON) that you can filter and sort. It works out the file type from the content, so the same command handles a $MFT, $J, $LogFile, $Boot, $SDS or $I30 file. Download the .NET 10 build (it needs the .NET 10 runtime) or the .NET Framework 4.7.2 build, which runs on Windows 10 and 11 as is.</p>
+                        </div>
+                        <h5>MFTECmd Syntax</h5>
+                        <pre class="light-mode">C:\&gt; MFTECmd.exe -f [File to parse] --csv [Output folder] [Arguments/Options]</pre>
+                        <h5>Syntax examples</h5>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>MFTECmd.exe -f "E:\Evidence\C\$MFT" --csv "E:\Out" --csvf mft.csv -- parse the $MFT</li>
+                                <li>MFTECmd.exe -f "E:\Evidence\C\$Extend\$J" -m "E:\Evidence\C\$MFT" --csv "E:\Out" --csvf usn.csv -- parse the USN Journal, using the $MFT to fill in each file's folder</li>
+                                <li>MFTECmd.exe -f "E:\Evidence\C\$MFT" --de 1234 -- show every detail of $MFT entry 1234</li>
+                                <li>MFTECmd.exe -f "E:\Evidence\C\$MFT" --body "E:\Out" --bdl C -- save a bodyfile for timeline tools like mactime</li>
+                            </ul>
+                        </div>
+                        <h5>The following are the Arguments/Options that are widely used:</h5>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>-f [file] -- the file to parse</li>
+                                <li>-m [$MFT file] -- with a $J, use this $MFT to fill in the ParentPath column. Recent versions show the folder path as it was when each change happened, even if the folder was later renamed or deleted</li>
+                                <li>--csv [folder] -- save the results as CSV in this folder. Use the full path in double quotes</li>
+                                <li>--csvf [name] -- name the CSV file, instead of the default name that starts with a timestamp</li>
+                                <li>--json [folder] -- save the results as JSON instead</li>
+                                <li>--de [entry] -- show every detail of one $MFT entry</li>
+                                <li>--body [folder] --bdl [drive letter] -- save a bodyfile of the $MFT</li>
+                                <li>--vss -- also parse the Volume Shadow Copies on the drive given with -f</li>
+                            </ul>
+                        </div>
+                        <div class="description">
+                            <p class="m-0">In PowerShell, use single quotes for paths with a $ in them, like .\MFTECmd.exe -f 'E:\Evidence\C\$MFT' --csv 'E:\Out'. In double quotes, PowerShell reads $MFT as a variable and the path breaks.</p>
+                        </div>
+                        <p class="pt-3"> Link to Documentation: <a
+                                href="https://github.com/EricZimmerman/MFTECmd">https://github.com/EricZimmerman/MFTECmd</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="reading">Reading the results</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <p class="m-0">Open the CSVs in Eric Zimmerman's Timeline Explorer. It copes with CSVs far too big for Excel, and lets you filter any column and sort by time. MFTECmd writes every time in UTC, so convert to the machine's time zone before matching them with other evidence.</p>
+                        </div>
+                        <h2>$MFT columns worth checking</h2>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Column</th>
+                                    <th class="p-2">What it means</th>
+                                </tr>
+                                <tr><td class="p-2">FileName, ParentPath, Extension, FileSize</td><td class="p-2">The file, the folder it's in, its type and its size</td></tr>
+                                <tr><td class="p-2">InUse</td><td class="p-2">False means the file was deleted. Its name, path, size and times are still there until the entry is reused</td></tr>
+                                <tr><td class="p-2">Created0x10 / Created0x30</td><td class="p-2">The creation time from two places: $STANDARD_INFORMATION (0x10) and $FILE_NAME (0x30). Programs can easily change 0x10, but 0x30 is much harder to change, so the two disagreeing is worth a closer look</td></tr>
+                                <tr><td class="p-2">LastModified0x10</td><td class="p-2">When the file's content last changed</td></tr>
+                                <tr><td class="p-2">SI&lt;FN</td><td class="p-2">True when the 0x10 created time is earlier than 0x30. A sign of timestomping, where an attacker backdates a file to blend in</td></tr>
+                                <tr><td class="p-2">uSecZeros</td><td class="p-2">True when the 0x10 time has no fractions of a second. Real timestamps almost always have them, so this is another timestomping sign</td></tr>
+                            </table>
+                        </div>
+                        <h2>USN Journal ($J) columns</h2>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Column</th>
+                                    <th class="p-2">What it means</th>
+                                </tr>
+                                <tr><td class="p-2">UpdateTimestamp</td><td class="p-2">When the change happened</td></tr>
+                                <tr><td class="p-2">Name, ParentPath</td><td class="p-2">The file and its folder. ParentPath is only filled in when you parse with -m</td></tr>
+                                <tr><td class="p-2">UpdateReasons</td><td class="p-2">What happened to the file. One row can list several reasons that happened together</td></tr>
+                                <tr><td class="p-2">UpdateSequenceNumber</td><td class="p-2">The order the changes were written in. Useful if the clock was changed</td></tr>
+                            </table>
+                        </div>
+                        <h2>Common UpdateReasons</h2>
+                        <div class="description">
+                            <ul class="list">
+                                <li>FileCreate -- the file was created</li>
+                                <li>DataExtend / DataOverwrite / DataTruncation -- content was added, overwritten or cut short</li>
+                                <li>RenameOldName / RenameNewName -- the file was renamed or moved. The two rows show the name before and after</li>
+                                <li>BasicInfoChange -- its attributes or timestamps were changed, which also happens when a file is timestomped</li>
+                                <li>SecurityChange -- its permissions were changed</li>
+                                <li>FileDelete -- the file was deleted</li>
+                                <li>Close -- the program that changed the file closed it. The last row of a change</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="sequence">Building the sequence of events</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <ol class="m-0">
+                                <li>Start from something you already know: a suspicious file name, a folder, or the time an alert went off.</li>
+                                <li>In the USN Journal CSV, filter Name for the file (or ParentPath for the folder) and sort by UpdateTimestamp.</li>
+                                <li>Read the UpdateReasons from top to bottom to see the file's life: created, written, renamed, deleted.</li>
+                                <li>Clear the filter and look at everything else that happened a few seconds either side. Malware rarely arrives alone, so other files created at the same moment are often part of the same event.</li>
+                                <li>Look up the file in the $MFT CSV. If InUse is False, it was deleted, but its size, path and times are still there. Compare the 0x10 and 0x30 times to check for timestomping.</li>
+                                <li>Write down each step as you confirm it: the time, the file and what happened.</li>
+                            </ol>
+                        </div>
+                        <h5>Example: piecing together one incident</h5>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">UpdateTimestamp (UTC)</th>
+                                    <th class="p-2">Name</th>
+                                    <th class="p-2">UpdateReasons include</th>
+                                    <th class="p-2">What it means</th>
+                                </tr>
+                                <tr><td class="p-2">09:14:02</td><td class="p-2">invoice.zip</td><td class="p-2">FileCreate, DataExtend, Close</td><td class="p-2">A zip file is downloaded into the Downloads folder</td></tr>
+                                <tr><td class="p-2">09:14:30</td><td class="p-2">invoice.exe</td><td class="p-2">FileCreate, DataExtend, Close</td><td class="p-2">An exe is extracted from it</td></tr>
+                                <tr><td class="p-2">09:14:41</td><td class="p-2">invoice.exe / svchost32.exe</td><td class="p-2">RenameOldName, then RenameNewName</td><td class="p-2">It's renamed and moved to look like a system file</td></tr>
+                                <tr><td class="p-2">09:14:42</td><td class="p-2">svchost32.exe</td><td class="p-2">BasicInfoChange</td><td class="p-2">Its timestamps are changed; check the $MFT for timestomping</td></tr>
+                                <tr><td class="p-2">09:31:05</td><td class="p-2">invoice.zip</td><td class="p-2">FileDelete, Close</td><td class="p-2">The original download is deleted to cover tracks</td></tr>
+                            </table>
+                        </div>
+                        <div class="description">
+                            <p class="m-0">This made-up example shows why the two records work best together. The $MFT alone shows svchost32.exe and a deleted invoice.zip, but not how they're connected. The USN Journal shows where the exe came from and the order things happened in.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="tools">Tools</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description">
+                            <ul class="list">
+                                <li>MFTECmd: <a href="https://github.com/EricZimmerman/MFTECmd">https://github.com/EricZimmerman/MFTECmd</a></li>
+                                <li>All of Eric Zimmerman's tools, including Timeline Explorer and Get-ZimmermanTools, which downloads and updates them all: <a href="https://ericzimmerman.github.io/">https://ericzimmerman.github.io/</a></li>
+                                <li>KAPE documentation: <a href="https://ericzimmerman.github.io/KapeDocs/">https://ericzimmerman.github.io/KapeDocs/</a></li>
+                                <li>fsutil usn: <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-usn">https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-usn</a></li>
+                                <li>How MFTECmd works out old folder paths from the journal (NTFS Usnjrnl Rewind): <a href="https://cybercx.com.au/blog/ntfs-usnjrnl-rewind/">https://cybercx.com.au/blog/ntfs-usnjrnl-rewind/</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </body>
+</html>
