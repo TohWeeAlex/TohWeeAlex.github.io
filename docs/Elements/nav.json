@@ -41,6 +41,14 @@
           "path": "Webpages/003_Cybersecurity/007_Windows Log Analysis.htm"
         },
         {
+          "label": "Event Log Triage",
+          "path": "Webpages/003_Cybersecurity/008_Event Log Triage.htm"
+        },
+        {
+          "label": "Registry Forensics",
+          "path": "Webpages/003_Cybersecurity/009_Registry Forensics.htm"
+        },
+        {
           "label": "Firewall",
           "path": "Webpages/004_Networking/000_Firewall.htm"
         },

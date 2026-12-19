@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Event Log Triage | Toh Tze Hsuan</title>
+
+        <!-- Libraries from jsDelivr. The integrity hashes make the browser refuse a file that has been changed. -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+        <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+
+        <!-- Titillium Web font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web&display=swap">
+
+        <!-- Site styles and scripts. LightDarkMode.js is not deferred, so the saved mode is set before the page is drawn. -->
+        <link rel="stylesheet" href="../../Style/styles.css">
+        <script src="../../Javascript/LightDarkMode.js"></script>
+        <script defer src="../../Javascript/Imports.js"></script>
+    </head>
+
+    <body>
+
+        <div>
+            <p class="m-0 p-4 pb-0">
+                My repeatable workflow for answering Windows event-log questions in CyberDefenders Endpoint Forensics labs, and my in-depth notes on Hayabusa, the tool I start every case with. The idea is simple: let a detection tool show me where to look, build one full timeline of every event, then answer each question by pivoting from something I already know. What each .evtx log records and which event IDs matter is on my <a href="007_Windows%20Log%20Analysis.htm#event-logs">Windows Log Analysis</a> page; this page is the method. The lab rules forbid publishing answers, so every specific value on this page is a made-up example.
+            </p>
+            <p class="m-0 px-4 pt-2">
+                Jump to:
+                <a href="#approach">One tool per job</a> |
+                <a href="#workflow">My workflow</a> |
+                <a href="#cheat-sheet">Which log answers which question</a> |
+                <a href="#hayabusa">Hayabusa</a> |
+                <a href="#hayabusa-timeline">Building a timeline</a> |
+                <a href="#hayabusa-commands">Other Hayabusa commands</a> |
+                <a href="#hayabusa-results">Reading the results</a> |
+                <a href="#mistakes">Mistakes to avoid</a> |
+                <a href="#tools">Tools and sources</a>
+            </p>
+        </div>
+
+        <div class="content" id="contentContainer">
+            <div>
+                <h1 class="p-4 pb-0" id="approach">One tool per job</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <p class="m-0">A lab hands me a folder of .evtx files and a list of questions. Each tool below is good at one part of answering them, so I use each one for that part only. They're the tools the CyberDefenders lab pages list: Eric Zimmerman's tools, Event Log Explorer and Event Viewer, Hayabusa, Chainsaw, CyberChef, NTFS Log Tracker and KAPE.</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Job</th>
+                                    <th class="p-2">Tool</th>
+                                    <th class="p-2">Why</th>
+                                </tr>
+                                <tr><td class="p-2">Where should I look?</td><td class="p-2">Hayabusa's timeline command (csv-timeline on 2.16, dfir-timeline on 4.x)</td><td class="p-2">Shows only rule hits, already ranked by severity, so I have the outline of the attack in minutes</td></tr>
+                                <tr><td class="p-2">What exactly happened?</td><td class="p-2">EvtxECmd, then Timeline Explorer</td><td class="p-2">Every event from every log in one CSV, in UTC, with the same columns for every log. Most answers come from here</td></tr>
+                                <tr><td class="p-2">Read one event in full</td><td class="p-2">Event Log Explorer or Event Viewer, or double-click the Payload cell in Timeline Explorer</td><td class="p-2">For the full XML, long script blocks and long command lines</td></tr>
+                                <tr><td class="p-2">Decode</td><td class="p-2">CyberChef</td><td class="p-2">Base64, powershell -enc and other obfuscation</td></tr>
+                                <tr><td class="p-2">Corroborate</td><td class="p-2">MFTECmd, NTFS Log Tracker, PECmd, Registry Explorer</td><td class="p-2">File, execution and persistence evidence from outside the event logs</td></tr>
+                            </table>
+                        </div>
+                        <h2>My one rule</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">Never click through .evtx files one by one in Event Viewer. Parse everything once, then filter. Event Viewer opens one log at a time, shows times in the VM's local time zone and has no easy way to search across logs, so it's slow, and it's easy to miss the event two logs over that ties everything together.</p>
+                        </div>
+                        <div class="description">
+                            <p class="m-0">The EvtxECmd options and the basics of Timeline Explorer are on my Windows Log Analysis page, under <a href="007_Windows%20Log%20Analysis.htm#evtx-analysis">Working with the event logs</a> and <a href="007_Windows%20Log%20Analysis.htm#timeline-explorer">Filtering them in Timeline Explorer</a>.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="workflow">My workflow</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <p class="m-0">Seven steps, in this order. The times are what each step usually takes me in a lab, and Step 4 is where most of the time goes. The CyberDefenders lab VMs I've worked on ship Hayabusa 2.16, while the current release is 4.5.2, and the two need different commands. Wherever they differ I show both, labelled, because a flag copied into the wrong version either fails or quietly does something else.</p>
+                        </div>
+                        <h2>Step 0: Read every question first (about 5 minutes)</h2>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>The questions usually follow the attack in order: initial access, execution, persistence, command and control, impact. Read together, they're a map of the case before I've opened a single log</li>
+                                <li>Next to each question I write the log and event ID most likely to answer it (see the <a href="#cheat-sheet">cheat sheet</a> below), and the answer format it wants: UTC or local time, which date format, a full path or just the file name</li>
+                            </ul>
+                        </div>
+                        <h2>Step 1: Inventory (about 2 minutes)</h2>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>Sort the Logs folder by size. A 68 KB .evtx file is usually empty: 68 KB is the 4 KB file header plus one 64 KB chunk. A log with only a few events fits in that first chunk and is the same size, though, so I let the event counts below decide rather than skipping a file on size alone</li>
+                                <li>Count which event IDs actually exist. This tells me which questions each log can answer, and what I can't see at all: is there Sysmon? 4688? 4104?</li>
+                            </ul>
+                        </div>
+                        <h5>Same command on 2.16 and 4.x</h5>
+                        <pre class="light-mode">C:\&gt; hayabusa eid-metrics -d "E:\Case\Logs"</pre>
+                        <div class="description mb-3">
+                            <p class="m-0">eid-metrics doesn't use any rules, so it counts every event in every log, by channel. On 2.19 and later, log-metrics also lists each file's computers, event count and first and last timestamps. It doesn't exist on 2.16.</p>
+                        </div>
+                        <h2>Step 2: Triage with Hayabusa (about 5 minutes)</h2>
+                        <h5>On the lab VM (Hayabusa 2.16)</h5>
+                        <pre class="light-mode">C:\&gt; hayabusa csv-timeline -d "E:\Case\Logs" -w -U -m low -p verbose -o hb.csv
+C:\&gt; hayabusa logon-summary -d "E:\Case\Logs" -o logons</pre>
+                        <h5>Current version (4.x), same job</h5>
+                        <pre class="light-mode">C:\&gt; hayabusa dfir-timeline -d "E:\Case\Logs" -w -U -m low -s -p verbose -o hb.csv
+C:\&gt; hayabusa logon-summary -d "E:\Case\Logs" -U -o logons</pre>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>-w -- skip the scan wizard, which waits for answers, and load every rule except the noisy, deprecated and unsupported ones</li>
+                                <li>-U -- times in UTC, so they match EvtxECmd. Without it Hayabusa writes the VM's local time</li>
+                                <li>-m low -- only alerts of level low and above, which drops the informational events</li>
+                                <li>-p verbose -- adds the MITRE ATT&amp;CK tactics and tags, the rule file and the .evtx file to each row</li>
+                                <li>-s -- sort by time, on 2.17 and later (so on 4.x). On 2.14 to 2.16, -s means low-memory mode, which turns sorting off, so I leave it out on the lab VM</li>
+                                <li>logon-summary -o logons -- -o is a prefix, not a file name: it writes two CSVs, one of successful and one of failed logons. Since 4.0 the tables also have first and last logon times, which is why the 4.x line has -U</li>
+                            </ul>
+                        </div>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>Open hb.csv in Timeline Explorer and group by Level, then RuleTitle. Read crit, then high, then med</li>
+                                <li>Write the outline on one note: the first malicious time, host, user, process names, IPs and domains, and persistence. These are the anchors I pivot from in Step 4</li>
+                            </ul>
+                        </div>
+                        <h5>My outline note (made-up example)</h5>
+                        <pre class="light-mode">First hit (UTC)   2026-03-14 02:09:41  burst of 4625 from 192.168.77.130
+Host / user       WKSTN-07 / svc_backup  (4624 type 10 at 02:17:05)
+Processes         powershell.exe -enc ..., rundll32.exe from C:\Users\Public
+Network           192.168.77.130, updates.example.net
+Persistence       service WinUpdSvc  (System 7045 at 02:21:12)</pre>
+                        <h5>Chainsaw does the same job</h5>
+                        <pre class="light-mode">C:\&gt; chainsaw hunt "E:\Case\Logs" -s sigma\ --mapping mappings\sigma-event-logs-all.yml -r rules\ --csv --output E:\Out\chainsaw</pre>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>-s -- a folder of Sigma rules to hunt with</li>
+                                <li>--mapping -- tells Chainsaw which event fields the Sigma rules refer to</li>
+                                <li>-r -- Chainsaw's own rules as well</li>
+                                <li>Chainsaw writes UTC by default (--local switches to local time). I pick one of the two tools per case; I don't need both</li>
+                            </ul>
+                        </div>
+                        <h2>Step 3: Build the full timeline with EvtxECmd (about 5 minutes, run during Step 2)</h2>
+                        <pre class="light-mode">C:\&gt; EvtxECmd.exe -d "E:\Case\Logs" --csv "E:\Out" --csvf all_events.csv</pre>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>Open it in Timeline Explorer. The columns I use most: TimeCreated (UTC), EventId, Channel, Computer, UserName, RemoteHost, ExecutableInfo, MapDescription (the event type in plain English), PayloadData1 to PayloadData6 (the key fields the map pulled out) and Payload (everything)</li>
+                                <li>Setup: Search options &gt; First scrollable column = TimeCreated, so the time stays on screen while I scroll right. Then group by Channel, then EventId, to see what's there and how much of it</li>
+                                <li>If the CSV gets too big, keep only the event IDs I need with --inc 4624,4625,4688. Every other ID is ignored. The rest of the options are on my <a href="007_Windows%20Log%20Analysis.htm#evtx-analysis">Windows Log Analysis</a> page</li>
+                            </ul>
+                        </div>
+                        <h2>Step 4: Answer by pivoting (most of the time goes here)</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">The loop: an anchor (a Hayabusa hit, or a fact given in a question) &rarr; a time window around it in Timeline Explorer &rarr; pivot on one value &rarr; note the answer &rarr; tag the row. Then the next question.</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Pivot</th>
+                                    <th class="p-2">How</th>
+                                </tr>
+                                <tr><td class="p-2">Process tree</td><td class="p-2">Take the ProcessGuid from Sysmon 1 and search for it everywhere: you get that process's network connections (3), DNS queries (22), files (11) and registry changes (13). ParentProcessGuid goes up a level. With no Sysmon, keyword-search the PID instead (NewProcessId in 4688). 4688 writes process IDs in hex and Sysmon in decimal, so convert before searching</td></tr>
+                                <tr><td class="p-2">Logon session</td><td class="p-2">Take TargetLogonId from the 4624 and search for that ID to find everything done in the session: 4672, 4688 (as SubjectLogonId) and the 4634 logoff</td></tr>
+                                <tr><td class="p-2">IOC (IP, domain, file name, user)</td><td class="p-2">The Timeline Explorer search box, which searches every column. Or Hayabusa's search command (below), which greps every event, even the ones no rule matched</td></tr>
+                                <tr><td class="p-2">Time</td><td class="p-2">Filter TimeCreated to 5 minutes either side of the anchor and read everything in that window. Benign-looking events are often the answer</td></tr>
+                            </table>
+                        </div>
+                        <h5>Searching every event for an IOC (same on 2.16 and 4.x)</h5>
+                        <pre class="light-mode">C:\&gt; hayabusa search -d "E:\Case\Logs" -k "192.168.77.130" -i -U -o hits.csv</pre>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>-k -- the keyword. Repeat it to match any of several (OR), or add -a to need all of them (AND)</li>
+                                <li>-i -- ignore case</li>
+                                <li>-U -- UTC. search writes local time by default as well</li>
+                                <li>On 3.1 and later, --timeline-start and --timeline-end limit the search to a window around an anchor</li>
+                            </ul>
+                        </div>
+                        <div class="description mb-3">
+                            <p class="m-0">I tag each row that answers something and save the session from the File menu, so a lab that times out doesn't take my work with it. Alongside that I keep a running notes table. Building it as I go is what makes the final "put these events in order" questions fast.</p>
+                        </div>
+                        <h5>My running notes table (made-up example)</h5>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Time (UTC)</th>
+                                    <th class="p-2">Host</th>
+                                    <th class="p-2">User</th>
+                                    <th class="p-2">Process / IOC</th>
+                                    <th class="p-2">Question</th>
+                                </tr>
+                                <tr><td class="p-2">2026-03-14 02:09:41</td><td class="p-2">WKSTN-07</td><td class="p-2">-</td><td class="p-2">412 x 4625 from 192.168.77.130</td><td class="p-2">Q1</td></tr>
+                                <tr><td class="p-2">2026-03-14 02:17:05</td><td class="p-2">WKSTN-07</td><td class="p-2">svc_backup</td><td class="p-2">4624 type 10 from 192.168.77.130</td><td class="p-2">Q2</td></tr>
+                                <tr><td class="p-2">2026-03-14 02:19:30</td><td class="p-2">WKSTN-07</td><td class="p-2">svc_backup</td><td class="p-2">powershell.exe -enc dwBoAG8A...</td><td class="p-2">Q4</td></tr>
+                                <tr><td class="p-2">2026-03-14 02:21:12</td><td class="p-2">WKSTN-07</td><td class="p-2">SYSTEM</td><td class="p-2">7045 service WinUpdSvc</td><td class="p-2">Q5</td></tr>
+                            </table>
+                        </div>
+                        <h2>Step 5: Read and decode the details</h2>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>Long fields: double-click the cell. For the full XML, open the file in Event Log Explorer and filter on the event ID and the RecordID</li>
+                                <li>PowerShell 4104: a long script is split across several events. Each part has the same ScriptBlockId and says MessageNumber of MessageTotal, so I join the parts in MessageNumber order before reading</li>
+                                <li>powershell -enc [Base64] in CyberChef: From Base64, then Decode text with UTF-16LE (1200). -enc expects UTF-16LE text, which is why From Base64 on its own shows a gap or a dot between every letter</li>
+                            </ul>
+                        </div>
+                        <h5>The same decode in PowerShell (made-up example)</h5>
+                        <pre class="light-mode">PS C:\&gt; [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('dwBoAG8AYQBtAGkAIAAvAGEAbABsAA=='))
+whoami /all</pre>
+                        <div class="description mb-3">
+                            <p class="m-0">Handy when CyberChef isn't available. Unicode in .NET means UTF-16LE.</p>
+                        </div>
+                        <h5>On 3.0 and later: let Hayabusa find the Base64</h5>
+                        <pre class="light-mode">C:\&gt; hayabusa extract-base64 -d "E:\Case\Logs" -U -o b64.csv</pre>
+                        <div class="description mb-3">
+                            <p class="m-0">Hayabusa 2.16 has no extract-base64; the command arrived in 3.0. Takajo (see <a href="#hayabusa-results">Bigger cases</a>) has extract-scriptblocks, which reassembles 4104 script blocks from a Hayabusa JSONL timeline.</p>
+                        </div>
+                        <h2>Step 6: Corroborate (only when a question needs it)</h2>
+                        <div class="description">
+                            <ul class="list">
+                                <li>File created, renamed or deleted: MFTECmd on the $MFT, and NTFS Log Tracker on $UsnJrnl:$J and $LogFile. See <a href="007_Windows%20Log%20Analysis.htm#mftecmd">Parsing them with MFTECmd</a></li>
+                                <li>Did it run: PECmd on Prefetch, and AppCompatCacheParser on the ShimCache. On Windows 10 and 11 a ShimCache entry shows the file was there, but doesn't prove on its own that it ran</li>
+                                <li>Persistence in the registry: Registry Explorer. See my <a href="009_Registry%20Forensics.htm#registry-explorer">Registry Forensics</a> page</li>
+                                <li>Eric Zimmerman's tools all write UTC, so their output lines up with the EvtxECmd timeline</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="cheat-sheet">Which log answers which question</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <p class="m-0">Lab questions are asked by topic, not by log, so I keep this list keyed the same way. It sits alongside the stage-by-stage table on my <a href="007_Windows%20Log%20Analysis.htm#evtx-analysis">Windows Log Analysis</a> page, and that page's <a href="007_Windows%20Log%20Analysis.htm#event-logs">event log section</a> explains each event ID in more detail.</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Question about</th>
+                                    <th class="p-2">Log and event ID</th>
+                                </tr>
+                                <tr><td class="p-2">Logons, brute force</td><td class="p-2">Security 4624 (LogonType 2 interactive, 3 network, 10 Remote Desktop), 4625 failed, 4648 explicit credentials (runas, lateral movement), 4672 admin privileges, 4634 / 4647 logoff</td></tr>
+                                <tr><td class="p-2">Remote Desktop</td><td class="p-2">TerminalServices-RemoteConnectionManager/Operational 1149; TerminalServices-LocalSessionManager/Operational 21 logon, 24 disconnect, 25 reconnect</td></tr>
+                                <tr><td class="p-2">Process execution and command lines</td><td class="p-2">Sysmon 1 (with hashes, parent and command line); Security 4688 (only if process creation auditing is on, and the command line only if that policy is on too)</td></tr>
+                                <tr><td class="p-2">PowerShell</td><td class="p-2">PowerShell/Operational 4104 script block, 4103 module; Windows PowerShell 400 / 403 (engine start / stop), 600</td></tr>
+                                <tr><td class="p-2">Network, command and control</td><td class="p-2">Sysmon 3 connection, 22 DNS query; Security 5156 (Windows Filtering Platform allowed a connection)</td></tr>
+                                <tr><td class="p-2">Files</td><td class="p-2">Sysmon 11 created, 23 / 26 deleted, 15 alternate data stream (Zone.Identifier often holds the download URL)</td></tr>
+                                <tr><td class="p-2">Persistence</td><td class="p-2">System 7045 / Security 4697 service installed; Security 4698 / TaskScheduler/Operational 106 scheduled task; Sysmon 12 / 13 / 14 registry (Run keys); WMI-Activity/Operational 5861</td></tr>
+                                <tr><td class="p-2">Credential access</td><td class="p-2">Sysmon 10 with TargetImage lsass.exe; Security 4662 (DCSync); 4769 with encryption type 0x17, RC4 (Kerberoasting)</td></tr>
+                                <tr><td class="p-2">Accounts</td><td class="p-2">4720 created, 4722 enabled, 4724 password reset, 4728 / 4732 added to a group, 4726 deleted</td></tr>
+                                <tr><td class="p-2">Defense evasion</td><td class="p-2">Security 1102 / System 104 log cleared; Windows Defender/Operational 1116 / 1117 detection, 5001 real-time protection off; Sysmon 8 CreateRemoteThread, 7 image (DLL) loaded</td></tr>
+                                <tr><td class="p-2">Downloads</td><td class="p-2">Bits-Client/Operational 59 / 60; Sysmon 15; Sysmon 22 for the domain</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="hayabusa">Hayabusa</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>What it is</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">A free command-line tool from Yamato Security, written in Rust, that runs Sigma rules and Hayabusa's own rules over Windows event logs. The rules come from the hayabusa-rules repository and live in a rules folder next to the binary. As of December 2026 the latest release is 4.5.2, from 8 December 2026.</p>
+                        </div>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>The output is a timeline of detections, not of every event. Each row has a level, a rule title, MITRE ATT&amp;CK tags and a Details summary of the fields that matter</li>
+                                <li>The search command is the exception: it greps all events, including the ones no rule matched</li>
+                                <li>Input: .evtx files, JSON or JSONL log exports (-J), and since 4.4, VHDX and E01 disk images read directly</li>
+                                <li>Output: CSV (Timeline Explorer, LibreOffice), JSON (jq), JSONL (Elastic, Takajo), and an HTML summary report</li>
+                                <li>Chainsaw does a similar job. Hayabusa writes local time by default and Chainsaw writes UTC, so I always add -U before putting their results side by side</li>
+                            </ul>
+                        </div>
+                        <h2>Installing it</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">Everything is on the releases page, github.com/Yamato-Security/hayabusa/releases. [ver] below is the version number.</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Platform</th>
+                                    <th class="p-2">Release zip</th>
+                                    <th class="p-2">Notes</th>
+                                </tr>
+                                <tr><td class="p-2">Windows analysis machine</td><td class="p-2">hayabusa-[ver]-win-x64.zip (or win-aarch64, win-x86)</td><td class="p-2">Run it in Windows Terminal. The old console's default font mangles the banner and tables; -q hides the banner</td></tr>
+                                <tr><td class="p-2">Windows suspect machine (live response)</td><td class="p-2">hayabusa-[ver]-win-x64-live-response.zip (also aarch64 and x86)</td><td class="p-2">Just 3 files: the binary, the rules XOR-encoded into one file, and one config file. Antivirus doesn't trip over .yml rule files, and fewer files written means less churn in the USN Journal. Offered since 2.18</td></tr>
+                                <tr><td class="p-2">Linux</td><td class="p-2">lin-x64-gnu (glibc) or lin-x64-musl (static, for old distros), plus aarch64 builds of both</td><td class="p-2">chmod +x ./hayabusa* first</td></tr>
+                                <tr><td class="p-2">macOS</td><td class="p-2">mac-aarch64 (Apple Silicon) or mac-x64 (Intel)</td><td class="p-2">chmod +x first. If macOS blocks it, go to System Settings &gt; Privacy &amp; Security (Security &amp; Privacy on older versions), click Allow Anyway, run it again and click Open</td></tr>
+                                <tr><td class="p-2">All of them</td><td class="p-2">hayabusa-[ver]-all-platforms.zip</td><td class="p-2">Every build in one zip</td></tr>
+                            </table>
+                        </div>
+                        <h2>First steps</h2>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>The binary is named hayabusa-[ver]-[platform], with .exe on Windows. I rename it to hayabusa, which is what the commands on this page use, and run it from the folder that holds rules\, because the defaults are -r ./rules and -c ./rules/config</li>
+                                <li>The first command, and again before each case: update-rules. Since 4.5, commands that need the rules stop with an error telling you to run it if the rules folder is missing or empty</li>
+                                <li>Antivirus and EDR flag the rule files, because they contain strings like mimikatz. These are false positives. In a lab I add an exclusion for the Hayabusa folder. Defender's real-time scanning also makes the first run after a reboot slow</li>
+                                <li>On Windows, put paths with spaces in double quotes, and don't end a folder path with \, or Hayabusa may find no .evtx files at all</li>
+                                <li>Practice data: Yamato Security's collection of sample .evtx files, which is what the documentation's own examples run against</li>
+                            </ul>
+                        </div>
+                        <pre class="light-mode">C:\&gt; hayabusa update-rules
+C:\&gt; git clone https://github.com/Yamato-Security/hayabusa-sample-evtx
+C:\&gt; hayabusa help dfir-timeline</pre>
+                        <div class="description">
+                            <p class="m-0">help [command], or [command] -h, prints the real flags for the version in front of me. It's the first thing I run on an unfamiliar lab VM (there it's hayabusa help csv-timeline).</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="hayabusa-timeline">Building a timeline with Hayabusa</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Input flags (dfir-timeline and most of the other log-scanning commands)</h2>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Flag</th>
+                                    <th class="p-2">Use</th>
+                                </tr>
+                                <tr><td class="p-2">-f [file] / -d [folder]</td><td class="p-2">One log, or a folder searched recursively. -d can be given more than once</td></tr>
+                                <tr><td class="p-2">-l</td><td class="p-2">Live: scans C:\Windows\System32\winevt\Logs on the machine it runs on. Windows only, from an administrator prompt</td></tr>
+                                <tr><td class="p-2">-J</td><td class="p-2">JSON or JSONL logs instead of .evtx. Can't be combined with -A or -a. Not in search, where -J means JSON output instead</td></tr>
+                                <tr><td class="p-2">--vhdx / --e01, with -f or -d</td><td class="p-2">4.4 and later: a read-only scan inside disk images, with no mounting. NTFS only: no BitLocker, and no .L01 logical images. With -d it looks for images up to 3 subfolder levels deep</td></tr>
+                                <tr><td class="p-2">-x</td><td class="p-2">Also carve records out of slack space</td></tr>
+                                <tr><td class="p-2">--target-file-ext evtx_data</td><td class="p-2">Also pick up logs saved with a different extension</td></tr>
+                                <tr><td class="p-2">KAPE output</td><td class="p-2">-d "[kape_out]\C\Windows\System32\winevt\Logs", or point -d at the whole KAPE output folder</td></tr>
+                            </table>
+                        </div>
+                        <h2>The timeline command, and how it changed</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">Version 4.0 was a breaking change. csv-timeline and json-timeline were merged into one command, dfir-timeline, with the format picked by -t csv, -t json or -t jsonl. -t used to mean the number of threads (that's now only --threads), and every long flag became lowercase: --UTC became --utc, --HTML-report became --html-report and --GeoIP became --geo-ip. Tutorials written for 2.x and 3.x don't work on 4.x as written, and the reverse is just as true. These are the changes that matter for the commands on this page:</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Version</th>
+                                    <th class="p-2">What changed</th>
+                                </tr>
+                                <tr><td class="p-2">2.14</td><td class="p-2">-s added as --low-memory-mode: much less memory, but unsorted output</td></tr>
+                                <tr><td class="p-2">2.16 (lab VM)</td><td class="p-2">Rules only run on logs whose channel matches them, and logs that no loaded rule needs are skipped; -A and -a turn this off. Output is sorted by default</td></tr>
+                                <tr><td class="p-2">2.17</td><td class="p-2">Low-memory mode became the default, so output is unsorted unless you ask: -s became --sort-events</td></tr>
+                                <tr><td class="p-2">2.18</td><td class="p-2">The Windows live-response packages</td></tr>
+                                <tr><td class="p-2">2.19</td><td class="p-2">-b (fewer abbreviations) and the log-metrics command</td></tr>
+                                <tr><td class="p-2">3.0</td><td class="p-2">The extract-base64 and expand-list commands</td></tr>
+                                <tr><td class="p-2">3.1.0</td><td class="p-2">-S (tab-separated Details), --sort-events renamed --sort, the config-critical-systems command and the emergency level</td></tr>
+                                <tr><td class="p-2">4.0</td><td class="p-2">dfir-timeline -t csv|json|jsonl, lowercase long flags, and logon-summary counts more Remote Desktop events</td></tr>
+                                <tr><td class="p-2">4.1</td><td class="p-2">The sort-csv command, and -G (GeoIP) in logon-summary</td></tr>
+                                <tr><td class="p-2">4.3</td><td class="p-2">-Z, for timestamps at a fixed UTC offset</td></tr>
+                                <tr><td class="p-2">4.4</td><td class="p-2">--vhdx and --e01 disk image input</td></tr>
+                                <tr><td class="p-2">4.5.0</td><td class="p-2">Commands that need the rules stop with an error if the rules folder is missing or empty</td></tr>
+                                <tr><td class="p-2">4.5.2 (latest, 8 December 2026)</td><td class="p-2">Refusing to overwrite an output file now exits with code 1, and a fix for a bug that let a crafted rule pack put a script link in the HTML report</td></tr>
+                                <tr><td class="p-2">Next release</td><td class="p-2">Rules that need file or registry SACLs are skipped by default (listed as Unreleased in the CHANGELOG as I write this)</td></tr>
+                            </table>
+                        </div>
+                        <h2>The scan wizard</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">dfir-timeline and pivot-keywords-list start a wizard by default that asks which rules to load. It waits for answers, so scripts always need -w. The first three presets follow the Sigma project's rule packages:</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Preset</th>
+                                    <th class="p-2">Loads</th>
+                                    <th class="p-2">Same as</th>
+                                </tr>
+                                <tr><td class="p-2">1. Core</td><td class="p-2">test and stable rules, level high and critical</td><td class="p-2">--exclude-status deprecated,unsupported,experimental -m high</td></tr>
+                                <tr><td class="p-2">2. Core+</td><td class="p-2">test and stable rules, medium and above</td><td class="p-2">--exclude-status deprecated,unsupported,experimental -m medium</td></tr>
+                                <tr><td class="p-2">3. Core++</td><td class="p-2">adds experimental rules, medium and above</td><td class="p-2">--exclude-status deprecated,unsupported -m medium</td></tr>
+                                <tr><td class="p-2">4. All alert rules</td><td class="p-2">rules of any status, low and above</td><td class="p-2">roughly -w -m low</td></tr>
+                                <tr><td class="p-2">5. All event and alert rules</td><td class="p-2">rules of any status, informational and above</td><td class="p-2">roughly -w</td></tr>
+                                <tr><td class="p-2">Emerging Threats add-on (asked after presets 1 to 3)</td><td class="p-2">rules tagged detection.emerging_threats: specific, current threats</td><td class="p-2">leaving it out = --exclude-tag detection.emerging_threats</td></tr>
+                                <tr><td class="p-2">Threat Hunting add-on (asked after presets 1 to 3)</td><td class="p-2">rules tagged detection.threat_hunting: a wider net with more false positives</td><td class="p-2">leaving it out = --exclude-tag detection.threat_hunting</td></tr>
+                            </table>
+                        </div>
+                        <div class="description mb-3">
+                            <p class="m-0">Presets 4 and 5 ask whether to add deprecated and unsupported rules instead (the default is no). After that, every preset asks about noisy rules and Sysmon rules (and, in the next release, rules that need SACLs). -w skips all of it and loads every rule, Emerging Threats and Threat Hunting included, except the noisy, deprecated and unsupported ones. I narrow that down with the filter flags below.</p>
+                        </div>
+                        <h2>Starter commands (current version)</h2>
+                        <pre class="light-mode">C:\&gt; hayabusa update-rules
+C:\&gt; hayabusa eid-metrics -d "E:\Case\Logs"
+C:\&gt; hayabusa log-metrics -d "E:\Case\Logs" -U
+C:\&gt; hayabusa dfir-timeline -d "E:\Case\Logs" -w -m low -U -s -p verbose -H report.html -o timeline.csv
+C:\&gt; hayabusa dfir-timeline -d "E:\Case\Logs" -w -m low -U -s -t jsonl -o timeline.jsonl
+C:\&gt; hayabusa dfir-timeline -l -m low -U -o live.csv</pre>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>eid-metrics -- what is actually logged. No 4688 and no Sysmon 1 means no process-creation detections at all, however good the rules are</li>
+                                <li>log-metrics -- the time range and the computers in each file</li>
+                                <li>The first dfir-timeline -- my default: alerts only, UTC, sorted, the verbose profile, plus an HTML summary report</li>
+                                <li>-t jsonl -- the same timeline for jq, Elastic or Takajo</li>
+                                <li>-l -- live, from an administrator prompt. I'd rather collect the logs and scan them offline (see <a href="#mistakes">Mistakes to avoid</a>)</li>
+                            </ul>
+                        </div>
+                        <h2>Options worth knowing</h2>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Group</th>
+                                    <th class="p-2">Flags</th>
+                                </tr>
+                                <tr><td class="p-2">Level</td><td class="p-2">-m [level] minimum level; -e [level] exact level. The levels are informational &lt; low &lt; medium &lt; high &lt; critical (emergency only appears through config-critical-systems). -m low skips the informational events and keeps the actual alerts</td></tr>
+                                <tr><td class="p-2">Rule selection</td><td class="p-2">-r [folder or file], for example rules\hayabusa\builtin, rules\hayabusa\sysmon, rules\sigma, or one .yml to test a single rule; --include-tag attack.persistence; --exclude-tag; --include-status / --exclude-status; --include-category / --exclude-category process_creation; -P proven rules only; -n noisy rules; -D deprecated rules; -u unsupported rules</td></tr>
+                                <tr><td class="p-2">Event scope</td><td class="p-2">--timeline-start "2026-12-01 00:00:00 +00:00"; --timeline-end; --time-offset 7d (units: 1y 3M 30d 24h 30m); --include-computer / --exclude-computer A,B; --include-eid / --exclude-eid 4624,4688; -E common event IDs only (faster, but can miss alerts)</td></tr>
+                                <tr><td class="p-2">Channel filter</td><td class="p-2">By default a rule only runs on logs whose channel matches it, and Hayabusa reads each file's channel from its first record. Merged or mixed-channel exports need -A (all rules) and/or -a (all files)</td></tr>
+                                <tr><td class="p-2">Output</td><td class="p-2">-o file; -t csv, json or jsonl; -p profile; -H report.html; -G [MaxMind folder] (needs the GeoLite2-ASN, -City and -Country .mmdb files, and adds source and target ASN, city and country); -b fewer abbreviations; -F raw codes, without field mapping; -C overwrite</td></tr>
+                                <tr><td class="p-2">Needs -s</td><td class="p-2">-s sorts by time, which uses a lot of memory, but the output is unsorted without it. -T (a frequency chart in the terminal), -X (drop duplicate detections) and -R (replace repeated field data with "DUP") all require -s. Or sort afterwards with sort-csv (4.1+)</td></tr>
+                                <tr><td class="p-2">CSV only</td><td class="p-2">-M multiline Details (good for LibreOffice); -S tab-separated Details. Both give an error with -t json or jsonl</td></tr>
+                                <tr><td class="p-2">Time</td><td class="p-2">-U UTC (use it); -O the original ISO-8601 time, always UTC; -Z "+09:00" a fixed offset (4.3+, can't be combined with -U or -O); --rfc-3339; --us-time; --european-time</td></tr>
+                                <tr><td class="p-2">Quiet and speed</td><td class="p-2">-q no banner; -N no results summary; -Q no error-log files; -K no color; -v verbose (shows slow files and parse errors); --threads N; -V validate checksums</td></tr>
+                            </table>
+                        </div>
+                        <h2>Output profiles</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">-p picks the columns. list-profiles shows them all, and set-default-profile -p [name] changes the default.</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Profile</th>
+                                    <th class="p-2">Columns</th>
+                                </tr>
+                                <tr><td class="p-2">minimal</td><td class="p-2">Timestamp, Computer, Channel, EventID, Level, RecordID, RuleTitle, Details</td></tr>
+                                <tr><td class="p-2">standard (default)</td><td class="p-2">minimal, plus ExtraFieldInfo and RuleID</td></tr>
+                                <tr><td class="p-2">verbose</td><td class="p-2">standard, plus MitreTactics, MitreTags, OtherTags, RuleFile and EvtxFile. The one I use for learning and for triage</td></tr>
+                                <tr><td class="p-2">all-field-info / all-field-info-verbose</td><td class="p-2">Like standard, but AllFieldInfo (every field, with its original name) replaces Details and ExtraFieldInfo, and RuleFile and EvtxFile are added. The verbose one adds the MITRE columns</td></tr>
+                                <tr><td class="p-2">super-verbose</td><td class="p-2">verbose, plus the rule's author, creation and modified dates and status, and the event's Provider name. The biggest file, about 35% bigger than standard in Yamato Security's benchmark</td></tr>
+                                <tr><td class="p-2">timesketch-minimal / timesketch-verbose</td><td class="p-2">For importing into Timesketch</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="hayabusa-commands">Other Hayabusa commands</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <p class="m-0">LOGS stands for the logs folder. The commands without a version number also exist on 2.16.</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Command</th>
+                                    <th class="p-2">What it gives me</th>
+                                    <th class="p-2">Example</th>
+                                </tr>
+                                <tr><td class="p-2">eid-metrics</td><td class="p-2">The count and percentage of each event ID, by channel. Shows the audit coverage</td><td class="p-2">hayabusa eid-metrics -d LOGS -o eid.csv</td></tr>
+                                <tr><td class="p-2">log-metrics (2.19+)</td><td class="p-2">For each file: computers, event count, first and last timestamp, channels and providers</td><td class="p-2">hayabusa log-metrics -d LOGS -U -o logs.csv</td></tr>
+                                <tr><td class="p-2">computer-metrics</td><td class="p-2">Events per computer name, to spot noisy or odd hosts. The Computer field isn't fully reliable: Windows 10 sometimes writes it in lowercase, and Windows 11 sometimes uses a different name</td><td class="p-2">hayabusa computer-metrics -d LOGS</td></tr>
+                                <tr><td class="p-2">logon-summary</td><td class="p-2">Successful and failed logons per user and source. Successful: Security 4624, LocalSessionManager 21 and Remote Desktop Gateway 302, and since 4.0 also Security 4778 / 4779 and Remote Desktop 1149 and 25. Failed: 4625. 4.0 added first and last logon times, 4.1 added -G for GeoIP</td><td class="p-2">hayabusa logon-summary -d LOGS -U -o logon (-o is a prefix that writes 2 CSVs)</td></tr>
+                                <tr><td class="p-2">search</td><td class="p-2">A keyword or regex search over all events. On 4.5.2, -L writes each result over several lines, which breaks JSONL tools; the fix is in the next release, so I use -J or CSV until then</td><td class="p-2">-k "mimikatz" -k "kali" (OR; add -a for AND); -i ignore case; -r "(?:[0-9]{1,3}\.){3}[0-9]{1,3}"; -r ".*" -F WorkstationName:"kali" (every event where that field matches); -o hits.csv, or -J / -L for JSON / JSONL; -s sort (3.1+, when search stopped sorting by default)</td></tr>
+                                <tr><td class="p-2">pivot-keywords-list</td><td class="p-2">Users, hosts, IPs and other values from the alerts, to pivot on. Always add -m, or it collects from every informational event too. Before 4.4 it could come back empty with the current rules</td><td class="p-2">hayabusa pivot-keywords-list -d LOGS -m critical -o keywords, which writes keywords-Users.txt, keywords-Ip Addresses.txt and so on; then grep -f keywords-Users.txt timeline.csv</td></tr>
+                                <tr><td class="p-2">extract-base64 (3.0+)</td><td class="p-2">Finds and decodes Base64 in 4688 command lines, Sysmon 1 command and parent command lines and PowerShell 4103 / 4104. Later versions added System 7045 ImagePath and classic PowerShell 400 (3.1), then 403 and 600 (4.0). Y in its Double Encoding column usually means malicious</td><td class="p-2">hayabusa extract-base64 -d LOGS -o b64.csv</td></tr>
+                                <tr><td class="p-2">config-critical-systems (3.1+)</td><td class="p-2">Finds domain controllers (4768) and file servers (5145) and writes them to ./config/critical_systems.txt. Alerts above low on those hosts are raised one level, up to emergency</td><td class="p-2">hayabusa config-critical-systems -d LOGS</td></tr>
+                                <tr><td class="p-2">level-tuning</td><td class="p-2">Rewrites rule levels from a CSV of id,new_level. Run it again after every update-rules, and keep your own file outside rules\, because update-rules overwrites rules\config</td><td class="p-2">hayabusa level-tuning, or level-tuning -f ./config/level_tuning.txt</td></tr>
+                                <tr><td class="p-2">sort-csv (4.1+)</td><td class="p-2">Sorts a CSV by Timestamp and removes duplicate detections. It ignores EvtxFile when comparing rows, so the same event from overlapping or backup logs collapses into one row</td><td class="p-2">hayabusa sort-csv -f timeline.csv -o sorted.csv, or -d csv_folder</td></tr>
+                                <tr><td class="p-2">expand-list (3.0+)</td><td class="p-2">Lists the placeholders that rules with the expand modifier use, so you can fill them in under ./config/expand/</td><td class="p-2">hayabusa expand-list -r rules</td></tr>
+                                <tr><td class="p-2">help [command] / [command] -h</td><td class="p-2">The real flags for the version you have</td><td class="p-2">hayabusa help search</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="hayabusa-results">Reading the results</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Triage order</h2>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>Read crit and high first, then med. Group by RuleTitle, then pivot on the computer, user, IP or a time window</li>
+                                <li>To see the raw events around a hit, including the ones no rule matched, run search with --timeline-start and --timeline-end (3.1 and later), or go to the EvtxECmd timeline</li>
+                                <li>Timeline Explorer (Eric Zimmerman's, Windows only, opens CSVs read-only): filter the Level column, group by dragging a header, tag rows and save sessions. Good for one analyst, and for learning</li>
+                            </ul>
+                        </div>
+                        <h2>Abbreviations</h2>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>To save space Hayabusa shortens the levels (crit, high, med, low, info, emer), the channels (Sec, Sys, Sysmon, PwSh, PwShClassic and so on) and the MITRE tactics</li>
+                                <li>The key names in Details are short too, such as Proc, PID, SrcIP and TgtIP (Src and Tgt mean source and target). These are written into the rules themselves, so the "Other Abbreviations" list in the documentation is the key: Acct is Account, Addr is Address, Auth is Authentication, LID is Logon ID</li>
+                                <li>-b (2.19 and later) turns some of them off, such as the level, channel and provider names, which helps when I need the exact channel name to search for somewhere else. The short key names from the rules stay</li>
+                            </ul>
+                        </div>
+                        <h2>Making the Details column readable</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">Every field Hayabusa picks out goes into one Details cell, separated by &brvbar; and with short key names. How to make that readable depends on the viewer:</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Viewer</th>
+                                    <th class="p-2">Fix</th>
+                                </tr>
+                                <tr><td class="p-2">Timeline Explorer</td><td class="p-2">Double-click a cell to see all of it in a popup. Better: re-run with -S (tabs between fields), then in the popup click Tab at the bottom, then Format, for one field per line. Don't use -M here, because the grid then shows only the first field. Search options &gt; First scrollable column = Timestamp keeps the time on screen</td></tr>
+                                <tr><td class="p-2">Excel</td><td class="p-2">&Acirc;&brvbar; instead of &brvbar; means Excel read the UTF-8 file as ANSI: Hayabusa's CSV has no byte order mark, so Excel guesses. Import it with Data &gt; From Text/CSV and set File origin to 65001: Unicode (UTF-8). Re-run with -M and turn on Wrap Text for the Details column to get one field per line</td></tr>
+                                <tr><td class="p-2">LibreOffice</td><td class="p-2">Choose UTF-8 in the import dialog, then -M and wrap text</td></tr>
+                                <tr><td class="p-2">Any</td><td class="p-2">-p all-field-info-verbose puts every field, under its original name, in one AllFieldInfo column, instead of the rule's short Details plus the leftovers in ExtraFieldInfo (which is what standard and verbose do). Or skip CSV: -t jsonl and jq, which shows Details as separate keys</td></tr>
+                            </table>
+                        </div>
+                        <h5>My re-run for Timeline Explorer (current version)</h5>
+                        <pre class="light-mode">C:\&gt; hayabusa dfir-timeline -d "E:\Case\Logs" -w -m low -U -s -S -b -p verbose -o timeline.csv</pre>
+                        <div class="description mb-3">
+                            <p class="m-0">Add -C to overwrite an earlier timeline.csv.</p>
+                        </div>
+                        <h2>On the lab VM's Hayabusa 2.16</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">Checked against the 2.16.0 README and the CHANGELOG:</p>
+                        </div>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>The command is csv-timeline. For JSONL it's json-timeline -L</li>
+                                <li>There's no -S (added in 3.1.0) and no -b (added in 2.19), so the level and channel names stay abbreviated. The 2.16.0 README lists what every abbreviation stands for, including the Other Abbreviations used in Details</li>
+                                <li>Output is sorted by default, and -s means --low-memory-mode, which turns sorting off, so leave it out. From 2.17 on it's the other way round</li>
+                                <li>Long flags are uppercase: --UTC, --HTML-report, --JSON-input. -t is the thread count</li>
+                                <li>-M, -p all-field-info-verbose, -U, -w, -C and -H all exist</li>
+                                <li>There's no log-metrics, extract-base64, sort-csv or -Z</li>
+                                <li>In Timeline Explorer the only choices are the double-click popup on a normal CSV, or -M (one field per line in the popup, but only the first field in the grid). When I want both views, I make both files</li>
+                            </ul>
+                        </div>
+                        <h5>Both files on 2.16</h5>
+                        <pre class="light-mode">C:\&gt; hayabusa csv-timeline -d "E:\Case\Logs" -w -U -m low -p verbose -o hb.csv
+C:\&gt; hayabusa csv-timeline -d "E:\Case\Logs" -w -U -m low -p verbose -M -o hb-multiline.csv</pre>
+                        <div class="description mb-3">
+                            <p class="m-0">The first line is the Step 2 command, so if hb.csv is already there, only the second line is new.</p>
+                        </div>
+                        <h2>Bigger cases</h2>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>Elastic -- import the JSONL timeline. The Hayabusa documentation includes a Logstash config for SOF-ELK</li>
+                                <li>Timesketch -- a CSV with a timesketch profile, for example -p timesketch-verbose --iso-8601 for UTC. Don't add -M: the line breaks corrupt the import</li>
+                                <li>Takajo -- Yamato Security's companion analyzer for Hayabusa JSONL timelines. html-report builds an HTML summary, automagic runs most of its commands in one go, and extract-scriptblocks reassembles 4104 script blocks</li>
+                                <li>Velociraptor -- the artifact exchange has a Windows.EventLogs.Hayabusa artifact for running it across many machines at once</li>
+                            </ul>
+                        </div>
+                        <h2>jq on JSON and JSONL</h2>
+                        <pre class="light-mode">#jq -r '.RuleTitle' timeline.jsonl | sort | uniq -c | sort -nr | head
+#jq -c 'select(.Level|test("crit|high"))' timeline.jsonl
+#jq -r '.EventID' timeline.jsonl | sort | uniq -c | sort -nr | head
+#jq -r 'select(.Details.TgtIP?) | .Details.TgtIP' timeline.jsonl | sort -u</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li>The top rules by number of hits</li>
+                                <li>Only the critical and high alerts. The levels are abbreviated in the JSON too</li>
+                                <li>The busiest event IDs</li>
+                                <li>Every unique target IP, ready for a threat-intel lookup</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="mistakes">Mistakes to avoid</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description">
+                            <ul class="list">
+                                <li>Mixing time zones. This causes more wrong answers than anything else. Eric Zimmerman's tools and Chainsaw write UTC. Hayabusa writes the local time of the machine it runs on unless you add -U (or -O, or -Z on 4.3+), on every command, search and logon-summary included. Event Viewer shows the VM's local time, while SystemTime in its XML view is UTC. I work in UTC throughout and convert only when a question asks for local time</li>
+                                <li>Looking for every answer in the Hayabusa timeline. It hides events no rule matched, and -m low drops the informational ones as well. Answers like "the first logon time" or "the user name" come from the full EvtxECmd timeline, or from search</li>
+                                <li>Reading silence as innocence. No results doesn't mean a clean host, and an event ID that never appears doesn't mean the action didn't happen. The default audit policy has no process creation logging (4688), and there's no Sysmon unless someone installed it. Check eid-metrics first, then look for another source: Sysmon instead of 4688, Prefetch instead of both</li>
+                                <li>Copying flags between versions. Tutorials for 2.x and 3.x don't work on 4.x as written, and the other way round; -s and -t mean different things in different versions. hayabusa help [command] shows the truth</li>
+                                <li>Forgetting -s on current versions. The output is unsorted without it (or run sort-csv afterwards), and -T, -X and -R need it. On 2.16, adding -s does the opposite</li>
+                                <li>Expecting an old output file to be replaced. An existing -o file is never overwritten without -C. Since 4.5.2 Hayabusa exits with code 1 when it refuses, so a script notices instead of reading the old file</li>
+                                <li>Scanning merged exports with the defaults. A mixed-channel .evtx file silently misses detections unless you add -A (and -a)</li>
+                                <li>Editing files under rules\. update-rules resets rules\config and the levels. Keep custom configs in .\config\ and run level-tuning again after each update</li>
+                                <li>Going live when I don't have to. -l writes to the suspect machine: the binary, the rules and error logs. Collecting with KAPE and scanning offline is better. If I must go live, I use the live-response zip and -Q, and write down that I did</li>
+                                <li>Missing SACL rules after upgrading. From the release after 4.5.2, rules that need file or registry SACLs are skipped by default; turn them on with the wizard's SACL question or -w -L. On 4.5.2 itself, -L doesn't exist yet</li>
+                                <li>Using -E or -P for the final pass. Both are faster because they trade away coverage</li>
+                                <li>Running pivot-keywords-list without -m. It then collects values from every informational event, which buries the useful ones</li>
+                                <li>Not keeping notes as I go. The running notes table in Step 4 is what makes the final timeline questions fast</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="tools">Tools and sources</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description">
+                            <ul class="list">
+                                <li>Hayabusa: <a href="https://github.com/Yamato-Security/hayabusa">https://github.com/Yamato-Security/hayabusa</a></li>
+                                <li>Hayabusa releases: <a href="https://github.com/Yamato-Security/hayabusa/releases">https://github.com/Yamato-Security/hayabusa/releases</a></li>
+                                <li>Hayabusa documentation: <a href="https://yamato-security.github.io/hayabusa/">https://yamato-security.github.io/hayabusa/</a></li>
+                                <li>Hayabusa CHANGELOG, for what changed in each version: <a href="https://github.com/Yamato-Security/hayabusa/blob/main/CHANGELOG.md">https://github.com/Yamato-Security/hayabusa/blob/main/CHANGELOG.md</a></li>
+                                <li>hayabusa-rules: <a href="https://github.com/Yamato-Security/hayabusa-rules">https://github.com/Yamato-Security/hayabusa-rules</a></li>
+                                <li>hayabusa-sample-evtx: <a href="https://github.com/Yamato-Security/hayabusa-sample-evtx">https://github.com/Yamato-Security/hayabusa-sample-evtx</a></li>
+                                <li>Takajo: <a href="https://github.com/Yamato-Security/takajo">https://github.com/Yamato-Security/takajo</a></li>
+                                <li>Chainsaw: <a href="https://github.com/WithSecureOpenSource/chainsaw">https://github.com/WithSecureOpenSource/chainsaw</a></li>
+                                <li>EvtxECmd: <a href="https://github.com/EricZimmerman/evtx">https://github.com/EricZimmerman/evtx</a></li>
+                                <li>Timeline Explorer and Eric Zimmerman's other tools: <a href="https://ericzimmerman.github.io/">https://ericzimmerman.github.io/</a></li>
+                                <li>Event Log Explorer: <a href="https://eventlogxp.com/">https://eventlogxp.com/</a></li>
+                                <li>CyberChef: <a href="https://gchq.github.io/CyberChef/">https://gchq.github.io/CyberChef/</a></li>
+                                <li>NTFS Log Tracker: <a href="https://sites.google.com/site/forensicnote/ntfs-log-tracker">https://sites.google.com/site/forensicnote/ntfs-log-tracker</a></li>
+                                <li>KAPE documentation: <a href="https://ericzimmerman.github.io/KapeDocs/">https://ericzimmerman.github.io/KapeDocs/</a></li>
+                                <li>jq: <a href="https://jqlang.org/">https://jqlang.org/</a></li>
+                                <li>Velociraptor's Hayabusa artifact: <a href="https://docs.velociraptor.app/exchange/artifacts/pages/windows.eventlogs.hayabusa/">https://docs.velociraptor.app/exchange/artifacts/pages/windows.eventlogs.hayabusa/</a></li>
+                                <li>CyberDefenders: <a href="https://cyberdefenders.org/">https://cyberdefenders.org/</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </body>
+</html>
