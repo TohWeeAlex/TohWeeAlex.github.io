@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Registry Forensics | Toh Tze Hsuan</title>
+
+        <!-- Libraries from jsDelivr. The integrity hashes make the browser refuse a file that has been changed. -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+        <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+
+        <!-- Titillium Web font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web&display=swap">
+
+        <!-- Site styles and scripts. LightDarkMode.js is not deferred, so the saved mode is set before the page is drawn. -->
+        <link rel="stylesheet" href="../../Style/styles.css">
+        <script src="../../Javascript/LightDarkMode.js"></script>
+        <script defer src="../../Javascript/Imports.js"></script>
+    </head>
+
+    <body>
+
+        <div>
+            <p class="m-0 p-4 pb-0">
+                My notes on reading the Windows registry from a disk image, offline, after the machine is already imaged (dead-box work). The registry isn't one file: it's several hive files that Windows assembles into the tree you see in regedit, and offline I open those files directly in Eric Zimmerman's Registry Explorer. These notes cover which file is which, collecting them with KAPE, loading and replaying them, pulling local accounts and their RIDs out of the SAM hive, and hunting logon and logoff script persistence. The event-log side of the same images is on my <a href="007_Windows%20Log%20Analysis.htm#evtx-analysis">Windows Log Analysis</a> page, and I lean on it here to corroborate what the registry shows.
+            </p>
+            <p class="m-0 px-4 pt-2">
+                Jump to:
+                <a href="#hives">The registry is several files</a> |
+                <a href="#kape">Collecting the hives with KAPE</a> |
+                <a href="#registry-explorer">Opening them in Registry Explorer</a> |
+                <a href="#sam">Local accounts in the SAM hive</a> |
+                <a href="#logon-scripts">Logon and logoff script persistence</a> |
+                <a href="#tools">Tools and sources</a>
+            </p>
+        </div>
+
+        <div class="content" id="contentContainer">
+            <div>
+                <h1 class="p-4 pb-0" id="hives">The registry is several files</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                On a live machine regedit shows one tree, but that tree is built at runtime out of several hive files on disk. HKLM and HKU are runtime containers, not files; HKCU is just the logged-in user's NTUSER.DAT mounted under HKU. There is no single "registry file" to copy. Offline, I load each hive file on its own, and the file I pick decides which part of the tree I'm looking at.
+                            </p>
+                        </div>
+                        <h5>Hive file to registry root</h5>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Registry root</th>
+                                    <th class="p-2">File on disk</th>
+                                    <th class="p-2">What's in it</th>
+                                </tr>
+                                <tr><td class="p-2">HKLM\SOFTWARE</td><td class="p-2">C:\Windows\System32\config\SOFTWARE</td><td class="p-2">Installed software and OS configuration. MachineGuid lives here, at Microsoft\Cryptography\MachineGuid</td></tr>
+                                <tr><td class="p-2">HKLM\SYSTEM</td><td class="p-2">C:\Windows\System32\config\SYSTEM</td><td class="p-2">Services, drivers, mounted devices, the ControlSet</td></tr>
+                                <tr><td class="p-2">HKLM\SAM</td><td class="p-2">C:\Windows\System32\config\SAM</td><td class="p-2">Local accounts and their password hashes</td></tr>
+                                <tr><td class="p-2">HKLM\SECURITY</td><td class="p-2">C:\Windows\System32\config\SECURITY</td><td class="p-2">LSA secrets and local security policy</td></tr>
+                                <tr><td class="p-2">HKU\&lt;SID&gt; (HKCU for that user)</td><td class="p-2">C:\Users\&lt;user&gt;\NTUSER.DAT</td><td class="p-2">Per-user settings: run keys, recent documents, typed paths</td></tr>
+                                <tr><td class="p-2">HKU\&lt;SID&gt;_Classes</td><td class="p-2">C:\Users\&lt;user&gt;\AppData\Local\Microsoft\Windows\UsrClass.dat</td><td class="p-2">Shellbags and per-user file associations</td></tr>
+                            </table>
+                        </div>
+                        <div class="description">
+                            <p class="m-0">
+                                So a machine-wide question (what software is installed, what the MachineGuid is) means the SOFTWARE or SYSTEM hive, a local-account question means SAM, and a "what did this user do" question means that user's NTUSER.DAT and UsrClass.dat. The SAM, SECURITY, SOFTWARE and SYSTEM files have no extension; the per-user hives are named NTUSER.DAT and UsrClass.dat.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="kape">Collecting the hives with KAPE</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                Windows keeps the hive files locked while it's running, so they can't be copied with Explorer. I collect them with KAPE, which reads the volume directly. It keeps the original paths under the output folder with a drive-letter folder on top, so a collected SOFTWARE hive ends up at &lt;output&gt;\C\Windows\System32\config\SOFTWARE and a user's hive at &lt;output&gt;\C\Users\&lt;user&gt;\NTUSER.DAT. This is the same tool and layout I use for the file-system and event-log work on the <a href="007_Windows%20Log%20Analysis.htm#collecting">Windows Log Analysis</a> page.
+                            </p>
+                        </div>
+                        <h2>Targets</h2>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>RegistryHives -- the compound target for registry work. It collects SAM, SECURITY, SOFTWARE and SYSTEM, every user's NTUSER.DAT and UsrClass.dat, and all of their transaction-log files</li>
+                                <li>!SANS_Triage -- a broad triage target that includes RegistryHives along with event logs, file-system records, scheduled tasks and more. I use this when I want one collection that covers the whole investigation, not just the registry</li>
+                            </ul>
+                        </div>
+                        <h5>Collecting just the registry</h5>
+                        <pre class="light-mode">C:\&gt; kape.exe --tsource C: --tdest E:\Evidence --target RegistryHives</pre>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>--tsource [drive] -- the drive to collect from</li>
+                                <li>--tdest [folder] -- where to write the copies, keeping their original paths</li>
+                                <li>--target [name] -- RegistryHives here, or !SANS_Triage for the full triage set</li>
+                                <li>--vss -- also pull the hives from the drive's Volume Shadow Copies, for older versions of the values</li>
+                            </ul>
+                        </div>
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                RegistryHives only collects hives. The later sections also need files that aren't hives: the Group Policy folder with scripts.ini and the scripts themselves (the GroupPolicy target) and the PSReadLine history (PowerShellConsole). !SANS_Triage pulls in both, which is another reason I usually run it instead of RegistryHives on its own.
+                            </p>
+                        </div>
+                        <h2>The .LOG1 and .LOG2 files matter</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                Each hive has transaction logs beside it: SOFTWARE.LOG1 and SOFTWARE.LOG2, SAM.LOG1 and SAM.LOG2, and so on (and NTUSER.DAT.LOG1 and .LOG2 for a user hive). Windows writes changes to these logs first and folds them into the hive later, so the newest values can be sitting in a log and not yet in the hive itself. The RegistryHives target collects the logs with the hives (it matches a .LOG* wildcard, which catches .LOG1 and .LOG2), and I keep every log in the same folder as its hive. The next section is why that matters: Registry Explorer needs the logs to replay a dirty hive.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="registry-explorer">Opening them in Registry Explorer</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                Registry Explorer is Eric Zimmerman's offline hive viewer. It reads the raw hive files, understands deleted keys and values, and has plugins that lay out complicated values (like SAM's) as readable tables. It never writes to the evidence file.
+                            </p>
+                        </div>
+                        <h2>Loading a hive</h2>
+                        <div class="description mb-3">
+                            <ol class="m-0">
+                                <li>File &gt; Load hive, or drag the hive file onto the window.</li>
+                                <li>If the hive is "dirty" -- it has changes still sitting in its transaction logs -- Registry Explorer offers to replay the logs. Point it at the .LOG1 and .LOG2 files in the same folder and let it replay them. It writes a clean, replayed copy and loads that; the original evidence file is left untouched.</li>
+                                <li>Do not skip the replay. A dirty hive loaded without its logs shows stale values, and the value you care about (a freshly set logon script, a just-created account) may be exactly the one still in the log.</li>
+                            </ol>
+                        </div>
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                The loaded hive's root is that root. A SOFTWARE hive opens at HKLM\SOFTWARE, so I navigate straight to Microsoft\Cryptography and read MachineGuid -- there's no HKLM\SOFTWARE prefix to expand first. When I only know a value's name, Find (Ctrl+F) searches key names, value names and data across the loaded hive.
+                            </p>
+                        </div>
+                        <h2>RECmd for batch work</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                RECmd is the command-line version. It replays the transaction logs itself and runs batch files -- a set of saved queries that pull the same keys out of every hive -- so it's the one I reach for across many machines. Registry Explorer is better for reading one hive by hand.
+                            </p>
+                        </div>
+                        <pre class="light-mode">C:\&gt; RECmd.exe -f "E:\Evidence\C\Windows\System32\config\SOFTWARE" --sv MachineGuid</pre>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>-f [file] -- the hive to parse (-d [folder] finds every hive in a folder). If the hive is dirty, RECmd replays the .LOG1 and .LOG2 files next to it before reading, and stops with an error if they're missing</li>
+                                <li>--sv [text] -- search value names for this text. --sk searches key names and --sd searches value data, so --sk MachineGuid would find nothing: MachineGuid is a value, not a key</li>
+                                <li>--bn [batch] --csv [folder] -- run a batch file of queries and write the results to CSV for Timeline Explorer</li>
+                            </ul>
+                        </div>
+                        <h2>Gotchas</h2>
+                        <div class="description">
+                            <ul class="list">
+                                <li>MachineGuid is the software GUID under SOFTWARE\Microsoft\Cryptography. It is not the BIOS or hardware UUID (the one wmic csproduct get UUID prints). Software that ties data to the machine reads MachineGuid, so reading the hardware UUID instead gives the wrong value</li>
+                                <li>Forgetting to replay the transaction logs is the other common way to end up with a wrong or stale value. If a value looks out of date, check that the hive was replayed</li>
+                                <li>Both tools also recover deleted keys and values from the hive's free space and mark them as deleted. That's useful for finding something an attacker removed, but check the deleted flag before treating a value as the current setting</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="sam">Local accounts in the SAM hive</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                The SAM hive holds the machine's local accounts. For an investigation I want: which accounts exist, which are enabled, what their RIDs are, and whether any of that has been tampered with.
+                            </p>
+                        </div>
+                        <h2>SIDs and RIDs</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                A local account's SID looks like S-1-5-21-&lt;A&gt;-&lt;B&gt;-&lt;C&gt;-&lt;RID&gt;. The RID is the last number, and it's unique per account on that machine. Some RIDs are well known and the same everywhere:
+                            </p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">RID</th>
+                                    <th class="p-2">Account</th>
+                                </tr>
+                                <tr><td class="p-2">500</td><td class="p-2">Administrator</td></tr>
+                                <tr><td class="p-2">501</td><td class="p-2">Guest</td></tr>
+                                <tr><td class="p-2">503</td><td class="p-2">DefaultAccount (Windows 10 and 11)</td></tr>
+                                <tr><td class="p-2">504</td><td class="p-2">WDAGUtilityAccount (Windows 10 and 11)</td></tr>
+                                <tr><td class="p-2">1000 and up</td><td class="p-2">Accounts someone created. The first local user is usually 1001</td></tr>
+                            </table>
+                        </div>
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                500, 501, 503 and 504 are all disabled by default on Windows 10 and 11, so an enabled one of these is worth a closer look. To turn a SID into a profile folder, read SOFTWARE's Microsoft\Windows NT\CurrentVersion\ProfileList\&lt;SID&gt; and its ProfileImagePath value, which ties the account in SAM to its C:\Users folder.
+                            </p>
+                        </div>
+                        <h2>Where the accounts are</h2>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Key</th>
+                                    <th class="p-2">What it holds</th>
+                                </tr>
+                                <tr><td class="p-2">SAM\Domains\Account\Users\Names\&lt;username&gt;</td><td class="p-2">One subkey per username. The RID is stashed in the type field of this key's default value -- an unusual place, so a tool or a careful hex read is needed to pull it out</td></tr>
+                                <tr><td class="p-2">SAM\Domains\Account\Users\&lt;8-hex RID&gt;</td><td class="p-2">One key per account, named by the RID in 8-digit hex: 000001F4 is 500, 000003E9 is 1001, 000003EA is 1002. Each has an F value (a fixed binary record) and a V value (variable data: the names, comment, home directory, logon-script path and the hashes)</td></tr>
+                            </table>
+                        </div>
+                        <h2>Reading the F value</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                The F value is a fixed-layout binary record. Registry Explorer's SAM plugin (select the Users key) lays all of this out for you, and RegRipper's samparse, regipy and RECmd parse it too, but it's worth knowing the offsets so a hex read can confirm a tool. Everything is little-endian; offsets are in hex:
+                            </p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Offset</th>
+                                    <th class="p-2">Size</th>
+                                    <th class="p-2">Field</th>
+                                </tr>
+                                <tr><td class="p-2">0x08</td><td class="p-2">8</td><td class="p-2">Last logon (FILETIME)</td></tr>
+                                <tr><td class="p-2">0x18</td><td class="p-2">8</td><td class="p-2">Password last set (FILETIME)</td></tr>
+                                <tr><td class="p-2">0x20</td><td class="p-2">8</td><td class="p-2">Account expires (FILETIME)</td></tr>
+                                <tr><td class="p-2">0x28</td><td class="p-2">8</td><td class="p-2">Last incorrect password (FILETIME)</td></tr>
+                                <tr><td class="p-2">0x30</td><td class="p-2">4</td><td class="p-2">RID</td></tr>
+                                <tr><td class="p-2">0x38</td><td class="p-2">2</td><td class="p-2">ACB flags (account control bits)</td></tr>
+                                <tr><td class="p-2">0x40</td><td class="p-2">2</td><td class="p-2">Failed login count</td></tr>
+                                <tr><td class="p-2">0x42</td><td class="p-2">2</td><td class="p-2">Logon count</td></tr>
+                            </table>
+                        </div>
+                        <h2>Enabled or disabled, from the ACB flags</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                The 2 bytes at 0x38 are a bit field. The bit that matters most is 0x0001, the disabled bit: an account is enabled when that bit is clear and disabled when it's set. The common flags:
+                            </p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Bit</th>
+                                    <th class="p-2">Meaning</th>
+                                </tr>
+                                <tr><td class="p-2">0x0001</td><td class="p-2">Account disabled</td></tr>
+                                <tr><td class="p-2">0x0004</td><td class="p-2">Password not required</td></tr>
+                                <tr><td class="p-2">0x0010</td><td class="p-2">Normal user account</td></tr>
+                                <tr><td class="p-2">0x0200</td><td class="p-2">Password does not expire</td></tr>
+                                <tr><td class="p-2">0x0400</td><td class="p-2">Account auto-locked (too many failed logons)</td></tr>
+                            </table>
+                        </div>
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                So a normal, enabled account whose password never expires reads 0x0210 (0x0010 and 0x0200 set, 0x0001 clear). A value with 0x0001 set is disabled. An account with 0x0004 (password not required) set is worth noting on its own.
+                            </p>
+                        </div>
+                        <h2>Hex RID to decimal</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                The account keys are named in hex, but a SID shows the RID in decimal, so I convert. In PowerShell:
+                            </p>
+                        </div>
+                        <pre class="light-mode">PS C:\&gt; [Convert]::ToInt32("000003E9", 16)
+1001</pre>
+                        <h2>RID hijacking check</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                There are two RIDs for each account: the one in the key name, and the one stored inside the F value at offset 0x30. Normally they match. RID hijacking is a persistence trick where an attacker edits the F value so a low-privileged account carries the RID of another account (500, the Administrator, is the usual target): Windows then grants it that account's access while it still looks ordinary in the user list. The tell is simple -- the key-name RID and the F-value RID disagree. samparse flags this automatically, and it's a quick manual check too.
+                            </p>
+                        </div>
+                        <h2>Corroborate with the event logs</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                SAM is a snapshot of how the accounts look now. For how they got that way, I cross-check the Security log: 4720 (account created), 4722 (account enabled), 4725 (account disabled) and 4738 (account changed). A backdoor account that SAM shows as enabled, with a 4720 then a 4722 in the log around the time of the incident, tells a much clearer story than either source alone. See the <a href="007_Windows%20Log%20Analysis.htm#event-logs">Windows event logs</a> section for how I pull these.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="logon-scripts">Logon and logoff script persistence</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                A script set to run at logon (or logoff) is a quiet way to keep access: it runs every time the user signs in, with their rights, and nothing about it looks out of place in a process list. MITRE ATT&amp;CK files this under T1037, Boot or Logon Initialization Scripts: T1037.001 (Logon Script (Windows)) is the UserInitMprLogonScript value in the table below, and T1037.003 (Network Logon Script) covers scripts assigned through Active Directory or Group Policy. Group Policy scripts are the ones that support both logon and logoff; the machine-side equivalents are startup and shutdown scripts. The configuration lives in the registry and on disk, and the hive tells you which user or SID it applies to.
+                            </p>
+                        </div>
+                        <h2>Where they live</h2>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">What</th>
+                                    <th class="p-2">Hive or file</th>
+                                    <th class="p-2">Path</th>
+                                </tr>
+                                <tr><td class="p-2">Per-user GPO scripts</td><td class="p-2">NTUSER.DAT</td><td class="p-2">Software\Microsoft\Windows\CurrentVersion\Group Policy\Scripts\Logon\0\0 and the matching Logoff\0\0. Values: Script, Parameters, IsPowershell. The parent Logon\0 key carries FileSysPath, GPO-ID and DisplayName</td></tr>
+                                <tr><td class="p-2">Per-SID state copy</td><td class="p-2">SOFTWARE</td><td class="p-2">Microsoft\Windows\CurrentVersion\Group Policy\State\&lt;SID&gt;\Scripts\Logon and \Logoff (then \0\0)</td></tr>
+                                <tr><td class="p-2">Machine startup/shutdown</td><td class="p-2">SOFTWARE</td><td class="p-2">Microsoft\Windows\CurrentVersion\Group Policy\Scripts\Startup and \Shutdown, plus State\Machine\Scripts\...</td></tr>
+                                <tr><td class="p-2">Local GPO config on disk</td><td class="p-2">File</td><td class="p-2">C:\Windows\System32\GroupPolicy\User\Scripts\scripts.ini and psscripts.ini (hidden). Default script folders: ...\User\Scripts\Logon\ and \Logoff\</td></tr>
+                                <tr><td class="p-2">Logon only</td><td class="p-2">NTUSER.DAT</td><td class="p-2">Environment\UserInitMprLogonScript</td></tr>
+                                <tr><td class="p-2">Logon only</td><td class="p-2">SAM (V value)</td><td class="p-2">The account's logon-script path field, set by net user &lt;user&gt; /scriptpath:</td></tr>
+                            </table>
+                        </div>
+                        <h2>Resolving a bare script name</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">
+                                The Script value is sometimes a full path and sometimes just a filename. When it's a bare filename, the actual file sits under the FileSysPath from the parent key, in that policy's Scripts\Logon folder (or \Logoff for the logoff script). So to find the script on disk I take FileSysPath and append Scripts\Logon\ and the Script name. The logon and logoff scripts for one policy usually sit under the same parent folder, which is a useful thing to note when you're mapping out what the attacker left behind.
+                            </p>
+                        </div>
+                        <h2>The PSReadLine command trail</h2>
+                        <div class="description">
+                            <p class="m-0">
+                                If the persistence was set up from a PowerShell prompt, the commands are often still on disk. PowerShell's PSReadLine module keeps a per-user history at C:\Users\&lt;user&gt;\AppData\Roaming\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt, and it survives reboots and isn't cleared with the event logs. I grep it for reg add, net user and gpedit activity, plus PowerShell's own registry commands (Set-ItemProperty, New-ItemProperty), which often shows the persistence being created in the operator's own words and lines up with the registry keys above.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="tools">Tools and sources</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description">
+                            <ul class="list">
+                                <li>Registry Explorer and RECmd (and all of Eric Zimmerman's tools): <a href="https://ericzimmerman.github.io/">https://ericzimmerman.github.io/</a></li>
+                                <li>KAPE documentation: <a href="https://ericzimmerman.github.io/KapeDocs/">https://ericzimmerman.github.io/KapeDocs/</a></li>
+                                <li>KAPE targets (RegistryHives, !SANS_Triage): <a href="https://github.com/EricZimmerman/KapeFiles">https://github.com/EricZimmerman/KapeFiles</a></li>
+                                <li>RegRipper (samparse parses the SAM F and V values): <a href="https://github.com/keydet89/RegRipper4.0">https://github.com/keydet89/RegRipper4.0</a></li>
+                                <li>regipy, a Python registry parser: <a href="https://github.com/mkorman90/regipy">https://github.com/mkorman90/regipy</a></li>
+                                <li>Microsoft on the built-in local accounts (RIDs 500, 501, 503 and 504, and their defaults): <a href="https://learn.microsoft.com/en-us/windows/security/identity-protection/access-control/local-accounts">https://learn.microsoft.com/en-us/windows/security/identity-protection/access-control/local-accounts</a></li>
+                                <li>RID hijacking write-up: <a href="https://pentestlab.blog/2020/02/12/persistence-rid-hijacking/">https://pentestlab.blog/2020/02/12/persistence-rid-hijacking/</a></li>
+                                <li>MITRE ATT&amp;CK T1037.001, Logon Script (Windows): <a href="https://attack.mitre.org/techniques/T1037/001/">https://attack.mitre.org/techniques/T1037/001/</a></li>
+                                <li>MITRE ATT&amp;CK T1037.003, Network Logon Script (scripts assigned through Active Directory or Group Policy): <a href="https://attack.mitre.org/techniques/T1037/003/">https://attack.mitre.org/techniques/T1037/003/</a></li>
+                                <li>RECmd command-line options: <a href="https://github.com/EricZimmerman/RECmd">https://github.com/EricZimmerman/RECmd</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </body>
+</html>
