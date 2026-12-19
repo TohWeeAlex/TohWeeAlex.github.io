@@ -1,24 +1,17 @@
-$myGraident-dark: linear-gradient(
+// Site-wide styles. Prepros compiles this file to styles.css: edit this one,
+// not styles.css, or the next compile will undo the change.
+
+$myGradient-dark: linear-gradient(
   rgb(52, 60, 94),
   rgb(89, 99, 148),
   rgb(52, 60, 94)
-);
-$myGraident-hover-dark: linear-gradient(
-  rgb(89, 99, 148),
-  rgb(159, 173, 233),
-  rgb(89, 99, 148)
 );
 $myBG-dark: rgb(29, 35, 58);
 $myBG-dark-border-colour: rgb(105, 105, 105);
 $myBG-dark-table: rgb(44, 53, 87);
 $myContainer-dark: rgb(65, 73, 104);
 
-$myGraident-light: linear-gradient(#cfcfcf, #ffffff, #cfcfcf);
-$myGraident-hover-light: linear-gradient(
-  rgb(255, 255, 255),
-  rgb(255, 237, 187),
-  rgb(255, 255, 255)
-);
+$myGradient-light: linear-gradient(#cfcfcf, #ffffff, #cfcfcf);
 $myBG-light: hsl(55, 100%, 97%);
 $myBG-light-border-colour: rgb(230, 230, 230);
 $myBG-light-table: hsl(56, 100%, 97%);
@@ -57,6 +50,19 @@ body {
   font-family: Verdana, sans-serif;
 }
 
+/* LightDarkMode.js marks <html> with the saved mode before the page is drawn,
+   so the page starts with the right background instead of flashing the other
+   one until the body gets its light-mode or dark-mode class. */
+html[data-view-mode="dark"] body:not(.light-mode) {
+  background-color: $myBG-dark;
+  color: white;
+}
+
+html[data-view-mode="light"] body:not(.dark-mode) {
+  background-color: $myBG-light;
+  color: black;
+}
+
 img {
   margin-block-end: 1em;
 }
@@ -67,13 +73,10 @@ pre {
   border-radius: 10px;
   background-color: rgb(0, 0, 0);
   border: 2px solid rgb(255, 255, 255);
-  /*Word warp properties*/
   overflow-x: auto;
+  /* Wrap long commands instead of scrolling sideways */
   white-space: pre-wrap;
-  white-space: -moz-pre-wrap;
-  white-space: -pre-wrap;
-  white-space: -o-pre-wrap;
-  word-wrap: break-word;
+  overflow-wrap: break-word;
 }
 
 pre.light-mode {
@@ -81,10 +84,14 @@ pre.light-mode {
   border: 2px solid rgb(0, 0, 0);
 }
 
+/* The parts of a command you replace with your own values */
+.user-input {
+  color: rgb(0, 187, 0);
+}
+
 div.description {
   background-color: hsla(0, 0%, 0%, 0.3);
   border-radius: 20px;
-  //margin-bottom: 2%;
   padding: 20px;
   margin-bottom: 1em;
 }
@@ -99,6 +106,12 @@ div.description {
   font-family: "Titillium Web", sans-serif;
 }
 
+/* Let long links and file paths wrap instead of widening the page on phones */
+.content a,
+.description {
+  overflow-wrap: anywhere;
+}
+
 #footer {
   background-color: hsla(0, 0%, 0%, 0.301);
   position: absolute;
@@ -111,48 +124,47 @@ div.description {
   z-index: -100;
 }
 
+////////////////////////////// LIGHT AND DARK MODE //////////////////////////////
+// LightDarkMode.js adds .light-mode or .dark-mode to the body, the navbars,
+// tables and drop zones.
+
 .light-mode {
   background-color: $myBG-light;
   color: black;
 }
 
-.light-mode .component-container {
-  border-radius: 30px;
-  background-color: $myContainer-light;
-  box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
-  margin: 30px;
-}
-
-nav.light-mode {
-  background-image: $myGraident-light;
-  color: black;
-  border: 1px solid $myBG-dark-border-colour;
-}
-
-nav.light-mode .fa-bars {
-  color: $myBG-dark-border-colour !important;
-}
-
 .dark-mode {
-  background-color: rgb(29, 35, 58);
+  background-color: $myBG-dark;
   color: white;
 }
 
-.dark-mode .component-container {
+.component-container {
   border-radius: 30px;
-  background-color: $myContainer-dark;
   box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
   margin: 30px;
+}
+
+.light-mode .component-container {
+  background-color: $myContainer-light;
+}
+
+.dark-mode .component-container {
+  background-color: $myContainer-dark;
 }
 
 ////////////////////////////// DROPZONE //////////////////////////////
 
-.light-mode .dropzone {
+.dropzone {
   border: 2px dashed #ccc;
   border-radius: 10px;
   margin-top: 3%;
   margin-bottom: 3%;
   padding: 2rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.light-mode .dropzone {
   background: repeating-linear-gradient(
     -45deg,
     $myContainer-light,
@@ -160,16 +172,9 @@ nav.light-mode .fa-bars {
     $myBG-light 10px,
     $myBG-light 25px
   );
-  text-align: center;
-  cursor: pointer;
 }
 
 .dark-mode .dropzone {
-  border: 2px dashed #ccc;
-  border-radius: 10px;
-  margin-top: 3%;
-  margin-bottom: 3%;
-  padding: 2rem;
   background: repeating-linear-gradient(
     -45deg,
     $myContainer-dark,
@@ -177,11 +182,10 @@ nav.light-mode .fa-bars {
     $myBG-dark 10px,
     $myBG-dark 25px
   );
-  text-align: center;
-  cursor: pointer;
 }
 
 ////////////////////////////// TABLES //////////////////////////////
+
 table.dark-mode > tbody > tr:nth-child(even) {
   background-color: $myContainer-dark !important;
 }
@@ -199,51 +203,21 @@ table.light-mode > tbody > tr:nth-child(odd) {
 }
 
 ////////////////////////////// NAV BAR //////////////////////////////
+
+nav.light-mode {
+  background-image: $myGradient-light;
+  color: black;
+  border: 1px solid $myBG-dark-border-colour;
+}
+
 nav.dark-mode {
-  background-image: $myGraident-dark;
+  background-image: $myGradient-dark;
   color: white;
   border: 1px solid $myBG-light-border-colour;
 }
 
-nav.dark-mode .fa-bars {
-  color: $myBG-light-border-colour !important;
-}
-
-ul.Nav {
-  display: inline;
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  margin: auto;
-  padding: 0px, 10%;
-  list-style-type: none;
-  height: 45px;
-  width: 90%;
-  background-image: $myGraident-dark;
-  box-shadow: 0px 5px #363636;
-  border-radius: 20px;
-}
-
-ul.Nav #Heading {
-  float: left;
-  height: auto;
-  width: auto;
-  padding: 0;
-}
-
-ul.Nav li a {
-  display: block;
-  text-align: center;
-  padding: 14px 10px;
-  color: rgb(255, 255, 255);
-  font-family: Verdana, sans-serif;
-}
-
-ul.Nav li a:hover {
-  background-image: $myGraident-dark;
-}
-
 /* ============ desktop view NavBar ============ */
+/* The dropdowns open on hover, folding down from the menu. */
 
 .navbar#nav-desktop .nav-item .dropdown-menu {
   display: block;
@@ -278,17 +252,12 @@ ul.Nav li a:hover {
   background-color: hsla(0, 0%, 100%, 0.2);
 }
 
-/* ============ desktop view .end// ============ */
-
 /* ============ mobile view NavBar ============ */
-/*changing the orientation of the arrow of the accordion before collapse*/
-.accordion-button::after {
-  transform: rotate(-90deg);
-}
 
-/*changing the orientation of the arrow of the accordion after collapse*/
-.accordion-button:not(.collapsed)::after {
-  transform: rotate(0deg);
+/* Keeps the menu button the same height as the 20px icon it had before. */
+#nav-mobile .navbar-toggler-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .offcanvas {
@@ -300,4 +269,3 @@ ul.Nav li a:hover {
     margin-top: 50px;
   }
 }
-/* ============ mobile view .end// ============ */

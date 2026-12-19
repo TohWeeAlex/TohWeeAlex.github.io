@@ -1,38 +1,26 @@
 <!DOCTYPE html>
-<html>
-    <title>Firewall Rules | Toh Tze Hsuan</title>
-
+<html lang="en">
     <head>
-
-        <!-- Load Metadata -->
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Firewall Rules | Toh Tze Hsuan</title>
 
-        <!-- Load CDN CSS -->
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+        <!-- Libraries from jsDelivr. The integrity hashes make the browser refuse a file that has been changed. -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+        <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+
+        <!-- Titillium Web font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web&display=swap">
+
+        <!-- Site styles and scripts. LightDarkMode.js is not deferred, so the saved mode is set before the page is drawn. -->
         <link rel="stylesheet" href="../../Style/styles.css">
-
-        <!-- Load CDN JS-->
-        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-        <script src="https://kit.fontawesome.com/17a7db9b22.js" crossorigin="anonymous"></script>
-
-        <!-- Load External JS -->
-        <script src="../../Javascript/Imports.js"></script>
         <script src="../../Javascript/LightDarkMode.js"></script>
+        <script defer src="../../Javascript/Imports.js"></script>
+    </head>
 
-        <link href="https://fonts.googleapis.com/css?family=Titillium+Web" rel="stylesheet">
-
-        <style>
-            .user-input {
-                color: rgb(0, 187, 0);
-            }
-        </style>
-
-    </head>   
-
-    <body onload="initialMode()">
+    <body>
 
         <div>
             <p class="m-0 p-4 pb-0">
@@ -189,19 +177,19 @@
                         </div>
                         <div class="description">
                             <p class="description">Select "3 Interface Options".</p>
-                            <img class="img-fluid" src="../../Elements/Networking/Firewall/01_Firewall.png">
+                            <img class="img-fluid" src="../../Elements/Networking/Firewall/01_Firewall.png" alt="raspi-config menu with 3 Interface Options highlighted" loading="lazy">
                         </div>
                         <div class="description">
                             <p class="description">Next, select "I3 VNC".</p>
-                            <img class="img-fluid" src="../../Elements/Networking/Firewall/02_Firewall.png">
+                            <img class="img-fluid" src="../../Elements/Networking/Firewall/02_Firewall.png" alt="Interface Options menu with I3 VNC highlighted" loading="lazy">
                         </div>
                         <div class="description">
                             <p class="description">Next, select "Yes".</p>
-                            <img class="img-fluid" src="../../Elements/Networking/Firewall/03_Firewall.png">
+                            <img class="img-fluid" src="../../Elements/Networking/Firewall/03_Firewall.png" alt="Prompt asking whether to enable the VNC server, with Yes selected" loading="lazy">
                         </div>
                         <div class="description">
                             <p class="description">Finally, VNC will be enabled (you may need to restart for it to work).</p>
-                            <img class="img-fluid" src="../../Elements/Networking/Firewall/04_Firewall.png">
+                            <img class="img-fluid" src="../../Elements/Networking/Firewall/04_Firewall.png" alt="Confirmation that the VNC server is enabled" loading="lazy">
                         </div>
                         <div class="description">
                             <h3>Installing and configuring Zabbix</h3>
@@ -220,101 +208,107 @@
                                 <p class="description">Now we will be configuring our Raspberry Pi account for logging in to MariaDB so that we can continue the database configuration</p>
                                 <pre>sudo mysql_secure_installation</pre>
                                 <p class="description">Follow the interactive prompts and change the options as you see fit, but you can follow the steps below if you are unsure.</p>
-                                <pre id="pre1"></pre>
+                                <pre>Enter current password for root (enter for none): <span class="user-input">[Press Enter]</span>
+Switch to unix_socket authentication [Y/n]: <span class="user-input">[y]</span>
+Change the root password? [Y/n]: <span class="user-input">[y]</span>
+New password: <span class="user-input">[Enter new MariaDB account password]</span>
+Re-enter new password: <span class="user-input">[Repeat new MariaDB account password]</span>
+Remove anonymous users? [Y/n]: <span class="user-input">[y]</span>
+Disallow root login remotely? [Y/n]: <span class="user-input">[y]</span>
+Remove test database and access to it? [Y/n]: <span class="user-input">[y]</span>
+Reload privilege tables now? [Y/n]: <span class="user-input">[y]</span></pre>
                             </div>
                             <div class="description">
                                 <p class="description">To create the database follow the command format below and change the parameters as needed:</p>
                                 <pre>mysql> create database <span class="user-input">[Database Name]</span> character set utf8mb4 collate utf8mb4_bin;</pre>
-                                <p class="description">
-                                    <ul class="list">
+                                <ul class="list">
                                         <li>create database <span class="user-input">[Database Name]</span> -- Creates a database with the specified name</li>
                                         <li>character set utf8mb4 -- Defines that the database will be using the <strong>utf8mb4</strong> Character set.</li>
                                         <li>collate utf8mb4_bin -- Defines that strings will be sorted and compared via <strong>utf8mb4_bin.</strong></li>
                                     </ul>
-                                </p>
                             </div>
-                            <div class="description">   
+                            <div class="description">
                                 <p class="description">Now we will create a user to access the database.</p>
                                 <pre>mysql> create user <span class="user-input">[Username]</span>@localhost identified by '<span class="user-input">[Password]</span>';</pre>
-                                <p class="description">
-                                    <ul class="list">
+                                <ul class="list">
                                         <li>create user <span class="user-input">[Username]</span> -- Creates an account with the specified username.</li>
                                         <li>@localhost -- Restricts this account so it can only connect from the local machine.</li>
                                         <li>identified by '<span class="user-input">[Password]</span>' -- Specifies the account's password.</li>
                                     </ul>
-                                </p>
                             </div>
-                            <div class="description">   
+                            <div class="description">
                                 <p class="description">Here we will specify the privileges for the user that we have created.</p>
                                 <pre>mysql> grant all privileges on <span class="user-input">[Database name]</span>.* to <span class="user-input">[Username]</span>@localhost;</pre>
-                                <p class="description">
-                                    <ul class="list">
+                                <ul class="list">
                                         <li>grant all privileges -- Grants all privileges to the specified account for the specified database which include but are not limited to create, select, insert, update, delete, drop, etc.</li>
                                         <li>on <span class="user-input">[Database name]</span>.* to <span class="user-input">[Username]</span>@localhost -- Specifies that the privileges are only granted to the user specified connected via the localhost.</li>
                                     </ul>
-                                </p>
                             </div> 
-                            <div class="description">   
+                            <div class="description">
                                 <p class="description">Next, we will temporarily allow accounts without the SUPER privilege to create stored functions and triggers, which the Zabbix schema import needs.</p>
                                 <pre>mysql> set global log_bin_trust_function_creators = 1;</pre>
-                                <p class="description">
-                                    <ul class="list">
+                                <ul class="list">
                                         <li>set global -- Changes a server-wide variable until the database restarts.</li>
                                         <li>log_bin_trust_function_creators = 1 -- Allows non-super users' stored routines (functions and triggers) to use features that normally require binary-logging-safe definitions.</li>
                                     </ul>
-                                </p>
                                 <p class="description">Next we will need to exit the MySQL CLI.</p>
                                 <pre>mysql> quit;</pre>
                             </div>
-                            <div class="description">   
+                            <div class="description">
                                 <p class="description">We will now import the initial schema and data using a script provided by Zabbix (Zabbix needs to be installed for this step to work).</p>
                                 <pre>zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz | mysql --default-character-set=utf8mb4 -u <span class="user-input">[Username]</span> -p <span class="user-input">[Database name]</span></pre>
-                                <p class="description">
-                                    <ul class="list">
+                                <ul class="list">
                                         <li>zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz -- Runs the importing script for the initial schema and data provided by Zabbix</li>
                                         <li>mysql --default-character-set=utf8mb4 -u <span class="user-input">[Username]</span> -p <span class="user-input">[Database name]</span> -- Tells MySQL to connect as the specified user to the specified database, and to use <strong>utf8mb4</strong> character encoding for the session</li>
                                     </ul>
-                                </p>
                             </div>
-                            <div class="description">   
+                            <div class="description">
                                 <p class="description">Now we will turn log_bin_trust_function_creators back off, so that accounts without the SUPER privilege can no longer create stored functions and triggers.</p>
-                                <pre id="pre2">mysql -u root -p
+                                <pre>mysql -u root -p
 [Input Password]
 set global log_bin_trust_function_creators = 0;
 quit;</pre>
                             </div>
-                            <div class="description">   
+                            <div class="description">
                                 <p class="description">To configure the database for Zabbix server, we will need to input the password for the database by altering the .conf file.</p>
-                                <pre id="pre3"></pre>
+                                <pre>sudo nano /etc/zabbix/zabbix_server.conf
+[uncomment and change the "DBPassword" variable to your <span class="user-input">[database password]</span>]
+DBPassword=<span class="user-input">[database password]</span></pre>
                             </div>
-                            <div class="description">   
+                            <div class="description">
                                 <p class="description">Next we will need to set a port for Zabbix to listen from, and a server name if you have one. We will need to alter the .conf file by uncommenting and changing the following lines:</p>
-                                <pre id="pre4"></pre>
+                                <pre>sudo nano /etc/zabbix/nginx.conf
+listen <span class="user-input">[listening port]</span>;
+server_name <span class="user-input">[Server Name]</span>;</pre>
                             </div>
-                            <div class="description">   
+                            <div class="description">
                                 <p class="description">To ensure that the Zabbix server and agent process run on startup we need to run the following commands.</p>
-                                <pre id="pre5"></pre>
+                                <pre>systemctl restart zabbix-server zabbix-agent nginx php8.2-fpm
+systemctl enable zabbix-server zabbix-agent nginx php8.2-fpm</pre>
                             </div>
-                            <div class="description">   
+                            <div class="description">
                                 <p class="description">With the setup done for Zabbix and the database, you can enter the webserver to follow up with the configuration for your router system logs. Just enter <span class="user-input">localhost:[listening port]</span> into the web browser, after which you will be prompted to finish the setup. If you encounter the following while finishing the setup, run the commands below to generate the locale packages and restart the system to ensure all changes are updated. Do note that the generating of locale packages may take a while (15 minutes, in my case).</p>
-                                <img class="img-fluid" src="../../Elements/Networking/Firewall/05_Firewall.png">
-                                <pre id="pre6"></pre>
+                                <img class="img-fluid" src="../../Elements/Networking/Firewall/05_Firewall.png" alt="Zabbix setup pre-requisites check showing a locale not found error for en_US" loading="lazy">
+                                <pre>sudo locale-gen en_US en_US.UTF-8
+sudo dpkg-reconfigure locales</pre>
                             </div>
-                            <div class="description">   
+                            <div class="description">
                                 <p class="description">Now we will need to input the <strong>Database, Username for the database and the password for said Username. The rest can be left as is or changed to your liking.</strong></p>
-                                <img class="img-fluid" src="../../Elements/Networking/Firewall/06_Firewall.png">
+                                <img class="img-fluid" src="../../Elements/Networking/Firewall/06_Firewall.png" alt="Zabbix setup Configure DB connection form" loading="lazy">
                             </div>
-                            <div class="description">   
+                            <div class="description">
                                 <p class="description">With the setup done for Zabbix and the database, you can enter the webserver to follow up with the configuration for your router system logs. Just enter <span class="user-input">localhost:[listening port]</span> into the web browser and you will be prompted to login. Use the following default credentials to log in as the Zabbix superuser, where you will be able to access all configuration menus. Change this password after your first login:</p>
-                                <img class="img-fluid" src="../../Elements/Networking/Firewall/07_Firewall.png">
-                                <pre id="pre7"></pre>
+                                <img class="img-fluid" src="../../Elements/Networking/Firewall/07_Firewall.png" alt="Zabbix sign-in page" loading="lazy">
+                                <pre>*The inputs are case sensitive*
+Username=Admin
+Password=zabbix</pre>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <script src="../../Javascript/Networking/Firewall_formatting.js"></script>
+            <script src="../../Javascript/Networking/SortTable.js"></script>
         <p>To be updated</p>
 
     </body>

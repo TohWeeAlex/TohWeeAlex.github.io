@@ -35,6 +35,19 @@ body {
   font-family: Verdana, sans-serif;
 }
 
+/* LightDarkMode.js marks <html> with the saved mode before the page is drawn,
+   so the page starts with the right background instead of flashing the other
+   one until the body gets its light-mode or dark-mode class. */
+html[data-view-mode=dark] body:not(.light-mode) {
+  background-color: rgb(29, 35, 58);
+  color: white;
+}
+
+html[data-view-mode=light] body:not(.dark-mode) {
+  background-color: hsl(55, 100%, 97%);
+  color: black;
+}
+
 img {
   -webkit-margin-after: 1em;
           margin-block-end: 1em;
@@ -46,18 +59,20 @@ pre {
   border-radius: 10px;
   background-color: rgb(0, 0, 0);
   border: 2px solid rgb(255, 255, 255);
-  /*Word warp properties*/
   overflow-x: auto;
+  /* Wrap long commands instead of scrolling sideways */
   white-space: pre-wrap;
-  white-space: -moz-pre-wrap;
-  white-space: -pre-wrap;
-  white-space: -o-pre-wrap;
-  word-wrap: break-word;
+  overflow-wrap: break-word;
 }
 
 pre.light-mode {
   background-color: rgb(255, 255, 255);
   border: 2px solid rgb(0, 0, 0);
+}
+
+/* The parts of a command you replace with your own values */
+.user-input {
+  color: rgb(0, 187, 0);
 }
 
 div.description {
@@ -100,58 +115,42 @@ div.description {
   color: black;
 }
 
-.light-mode .component-container {
-  border-radius: 30px;
-  background-color: hsl(0, 0%, 100%);
-  -webkit-box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
-          box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
-  margin: 30px;
-}
-
-nav.light-mode {
-  background-image: -webkit-gradient(linear, left top, left bottom, from(#cfcfcf), color-stop(#ffffff), to(#cfcfcf));
-  background-image: linear-gradient(#cfcfcf, #ffffff, #cfcfcf);
-  color: black;
-  border: 1px solid rgb(105, 105, 105);
-}
-
-nav.light-mode .fa-bars {
-  color: rgb(105, 105, 105) !important;
-}
-
 .dark-mode {
   background-color: rgb(29, 35, 58);
   color: white;
 }
 
-.dark-mode .component-container {
+.component-container {
   border-radius: 30px;
-  background-color: rgb(65, 73, 104);
   -webkit-box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
           box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
   margin: 30px;
 }
 
-.light-mode .dropzone {
+.light-mode .component-container {
+  background-color: hsl(0, 0%, 100%);
+}
+
+.dark-mode .component-container {
+  background-color: rgb(65, 73, 104);
+}
+
+.dropzone {
   border: 2px dashed #ccc;
   border-radius: 10px;
   margin-top: 3%;
   margin-bottom: 3%;
   padding: 2rem;
-  background: repeating-linear-gradient(-45deg, hsl(0, 0%, 100%), hsl(0, 0%, 100%) 10px, hsl(55, 100%, 97%) 10px, hsl(55, 100%, 97%) 25px);
   text-align: center;
   cursor: pointer;
 }
 
+.light-mode .dropzone {
+  background: repeating-linear-gradient(-45deg, hsl(0, 0%, 100%), hsl(0, 0%, 100%) 10px, hsl(55, 100%, 97%) 10px, hsl(55, 100%, 97%) 25px);
+}
+
 .dark-mode .dropzone {
-  border: 2px dashed #ccc;
-  border-radius: 10px;
-  margin-top: 3%;
-  margin-bottom: 3%;
-  padding: 2rem;
   background: repeating-linear-gradient(-45deg, rgb(65, 73, 104), rgb(65, 73, 104) 10px, rgb(29, 35, 58) 10px, rgb(29, 35, 58) 25px);
-  text-align: center;
-  cursor: pointer;
 }
 
 table.dark-mode > tbody > tr:nth-child(even) {
@@ -170,6 +169,13 @@ table.light-mode > tbody > tr:nth-child(odd) {
   background-color: hsl(56, 100%, 97%) !important;
 }
 
+nav.light-mode {
+  background-image: -webkit-gradient(linear, left top, left bottom, from(#cfcfcf), color-stop(#ffffff), to(#cfcfcf));
+  background-image: linear-gradient(#cfcfcf, #ffffff, #cfcfcf);
+  color: black;
+  border: 1px solid rgb(105, 105, 105);
+}
+
 nav.dark-mode {
   background-image: -webkit-gradient(linear, left top, left bottom, from(rgb(52, 60, 94)), color-stop(rgb(89, 99, 148)), to(rgb(52, 60, 94)));
   background-image: linear-gradient(rgb(52, 60, 94), rgb(89, 99, 148), rgb(52, 60, 94));
@@ -177,49 +183,8 @@ nav.dark-mode {
   border: 1px solid rgb(230, 230, 230);
 }
 
-nav.dark-mode .fa-bars {
-  color: rgb(230, 230, 230) !important;
-}
-
-ul.Nav {
-  display: inline;
-  position: absolute;
-  left: 50%;
-  -webkit-transform: translateX(-50%);
-          transform: translateX(-50%);
-  margin: auto;
-  padding: 0px, 10%;
-  list-style-type: none;
-  height: 45px;
-  width: 90%;
-  background-image: -webkit-gradient(linear, left top, left bottom, from(rgb(52, 60, 94)), color-stop(rgb(89, 99, 148)), to(rgb(52, 60, 94)));
-  background-image: linear-gradient(rgb(52, 60, 94), rgb(89, 99, 148), rgb(52, 60, 94));
-  -webkit-box-shadow: 0px 5px #363636;
-          box-shadow: 0px 5px #363636;
-  border-radius: 20px;
-}
-
-ul.Nav #Heading {
-  float: left;
-  height: auto;
-  width: auto;
-  padding: 0;
-}
-
-ul.Nav li a {
-  display: block;
-  text-align: center;
-  padding: 14px 10px;
-  color: rgb(255, 255, 255);
-  font-family: Verdana, sans-serif;
-}
-
-ul.Nav li a:hover {
-  background-image: -webkit-gradient(linear, left top, left bottom, from(rgb(52, 60, 94)), color-stop(rgb(89, 99, 148)), to(rgb(52, 60, 94)));
-  background-image: linear-gradient(rgb(52, 60, 94), rgb(89, 99, 148), rgb(52, 60, 94));
-}
-
 /* ============ desktop view NavBar ============ */
+/* The dropdowns open on hover, folding down from the menu. */
 .navbar#nav-desktop .nav-item .dropdown-menu {
   display: block;
   opacity: 0;
@@ -255,18 +220,11 @@ ul.Nav li a:hover {
   background-color: hsla(0, 0%, 100%, 0.2);
 }
 
-/* ============ desktop view .end// ============ */
 /* ============ mobile view NavBar ============ */
-/*changing the orientation of the arrow of the accordion before collapse*/
-.accordion-button::after {
-  -webkit-transform: rotate(-90deg);
-          transform: rotate(-90deg);
-}
-
-/*changing the orientation of the arrow of the accordion after collapse*/
-.accordion-button:not(.collapsed)::after {
-  -webkit-transform: rotate(0deg);
-          transform: rotate(0deg);
+/* Keeps the menu button the same height as the 20px icon it had before. */
+#nav-mobile .navbar-toggler-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .offcanvas {
@@ -278,5 +236,4 @@ ul.Nav li a:hover {
     margin-top: 50px;
   }
 }
-/* ============ mobile view .end// ============ */
 /*# sourceMappingURL=styles.css.map */

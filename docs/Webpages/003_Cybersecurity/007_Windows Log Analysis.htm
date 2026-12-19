@@ -1,37 +1,30 @@
 <!DOCTYPE html>
-<html>
-
-    <title>Windows Log Analysis | Toh Tze Hsuan</title>
-
+<html lang="en">
     <head>
-
-        <!-- Load Metadata -->
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Windows Log Analysis | Toh Tze Hsuan</title>
 
-        <!-- Load CDN CSS -->
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+        <!-- Libraries from jsDelivr. The integrity hashes make the browser refuse a file that has been changed. -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+        <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+
+        <!-- Titillium Web font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web&display=swap">
+
+        <!-- Site styles and scripts. LightDarkMode.js is not deferred, so the saved mode is set before the page is drawn. -->
         <link rel="stylesheet" href="../../Style/styles.css">
-
-        <!-- Load CDN JS-->
-        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-        <script src="https://kit.fontawesome.com/17a7db9b22.js" crossorigin="anonymous"></script>
-
-        <!-- Load External JS -->
-        <script src="../../Javascript/Imports.js"></script>
         <script src="../../Javascript/LightDarkMode.js"></script>
-
-        <link href="https://fonts.googleapis.com/css?family=Titillium+Web" rel="stylesheet">
-
+        <script defer src="../../Javascript/Imports.js"></script>
     </head>
 
-    <body onload="initialMode()">
+    <body>
 
         <div>
             <p class="m-0 p-4 pb-0">
-                My notes on working out what happened on a Windows machine from the records it keeps. The first lesson: to find out which files were created, modified and deleted, use Eric Zimmerman's MFTECmd to parse the Master File Table ($MFT) and the Update Sequence Number (USN) Journal, then filter the results in his Timeline Explorer. Together they show the sequence of events, file by file.
+                My notes on working out what happened on a Windows machine from the records it keeps. The first lesson: to find out which files were created, modified and deleted, use Eric Zimmerman's MFTECmd to parse the Master File Table ($MFT) and the Update Sequence Number (USN) Journal, then filter the results in his Timeline Explorer. Together they show the sequence of events, file by file. The second lesson covers the event logs: what each .evtx file records, the event IDs that matter, and how to parse them with EvtxECmd.
             </p>
             <p class="m-0 px-4 pt-2">
                 Jump to:
@@ -41,6 +34,9 @@
                 <a href="#timeline-explorer">Filtering them in Timeline Explorer</a> |
                 <a href="#reading">Reading the results</a> |
                 <a href="#sequence">Building the sequence of events</a> |
+                <a href="#event-logs">Windows event logs</a> |
+                <a href="#more-logs">More event logs</a> |
+                <a href="#evtx-analysis">Working with the event logs</a> |
                 <a href="#tools">Tools</a>
             </p>
         </div>
@@ -336,6 +332,359 @@
                 </div>
             </div>
             <div>
+                <h1 class="p-4 pb-0" id="event-logs">Windows event logs</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <p class="m-0">The second lesson: Windows also records what happens on the machine in its event logs. Each log is an .evtx file in C:\Windows\System32\winevt\Logs\. A log's file name is its name in Event Viewer with the / changed to %4, so Microsoft-Windows-TaskScheduler/Operational is saved as Microsoft-Windows-TaskScheduler%4Operational.evtx. Each stage of an attack leaves traces in a different log, so knowing what each one records tells you where to look.</p>
+                        </div>
+                        <h2>Security.evtx</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">The most important log in an investigation: who logged on, how, and what they did with their rights. What it records depends on the audit policy, so a missing event can mean the policy didn't record it, not that it didn't happen.</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Event ID</th>
+                                    <th class="p-2">What it means</th>
+                                    <th class="p-2">Why it matters</th>
+                                </tr>
+                                <tr><td class="p-2">4624</td><td class="p-2">Successful logon</td><td class="p-2">The Logon Type says how the account got in (see the list below), and the source IP says where from</td></tr>
+                                <tr><td class="p-2">4625</td><td class="p-2">Failed logon</td><td class="p-2">Many from one source in a short time is brute force. One or two each across many accounts is password spraying. Sub Status 0xC000006A is a wrong password, 0xC0000064 a user name that doesn't exist</td></tr>
+                                <tr><td class="p-2">4634 / 4647</td><td class="p-2">Logoff / user started a logoff</td><td class="p-2">Match with the 4624 by its Logon ID to see how long the session lasted</td></tr>
+                                <tr><td class="p-2">4648</td><td class="p-2">Logon with explicit credentials</td><td class="p-2">Someone used another account's password, as runas does. Common in lateral movement with stolen passwords</td></tr>
+                                <tr><td class="p-2">4672</td><td class="p-2">Special privileges assigned to a new logon</td><td class="p-2">An admin-level account logged on. Comes right after the 4624 with the same Logon ID</td></tr>
+                                <tr><td class="p-2">4688</td><td class="p-2">A new process was created</td><td class="p-2">What ran and what started it. Needs Audit Process Creation turned on, and another policy setting to include the command line</td></tr>
+                                <tr><td class="p-2">4697</td><td class="p-2">A service was installed</td><td class="p-2">The Security log's record of a new service. Needs Security System Extension auditing</td></tr>
+                                <tr><td class="p-2">4698 / 4699 / 4702</td><td class="p-2">Scheduled task created / deleted / updated</td><td class="p-2">Persistence. The event holds the task's full XML, including the command it runs. Needs Other Object Access Events auditing</td></tr>
+                                <tr><td class="p-2">4720 / 4726</td><td class="p-2">User account created / deleted</td><td class="p-2">An attacker making a backdoor account, or removing it afterwards</td></tr>
+                                <tr><td class="p-2">4724 / 4738</td><td class="p-2">Password reset attempted / user account changed</td><td class="p-2">Taking over an existing account, or changing its settings so its password never expires</td></tr>
+                                <tr><td class="p-2">4728 / 4732 / 4756</td><td class="p-2">Member added to a global / local / universal security group</td><td class="p-2">Watch for accounts added to Administrators (4732) or Domain Admins (4728)</td></tr>
+                                <tr><td class="p-2">4740</td><td class="p-2">Account locked out</td><td class="p-2">Often the result of brute force</td></tr>
+                                <tr><td class="p-2">4768 / 4769 / 4771</td><td class="p-2">Kerberos ticket (TGT) requested / service ticket requested / pre-authentication failed</td><td class="p-2">Domain logons, logged on domain controllers. See the Active Directory table below for the attacks they reveal</td></tr>
+                                <tr><td class="p-2">4776</td><td class="p-2">Credentials checked with NTLM</td><td class="p-2">On a domain controller, domain accounts logging on with NTLM. On a workstation, local accounts</td></tr>
+                                <tr><td class="p-2">4719</td><td class="p-2">System audit policy changed</td><td class="p-2">An attacker turning off auditing before acting</td></tr>
+                                <tr><td class="p-2">4616</td><td class="p-2">System time changed</td><td class="p-2">Changing the clock throws off a timeline</td></tr>
+                                <tr><td class="p-2">1100</td><td class="p-2">The event logging service shut down</td><td class="p-2">Normal at shutdown. At any other time, someone stopped logging</td></tr>
+                                <tr><td class="p-2">1102</td><td class="p-2">The audit log was cleared</td><td class="p-2">A major red flag. The event names the account that cleared it</td></tr>
+                            </table>
+                        </div>
+                        <h5>Logon types (the Logon Type field in 4624 and 4625)</h5>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>2 -- Interactive: at the keyboard</li>
+                                <li>3 -- Network: shared folders, PsExec and most remote admin tools. The commonest type in lateral movement</li>
+                                <li>4 -- Batch: a scheduled task</li>
+                                <li>5 -- Service: a service starting under that account</li>
+                                <li>7 -- Unlock: the screen was unlocked</li>
+                                <li>8 -- NetworkCleartext: the password was sent in clear text, as with basic authentication on IIS</li>
+                                <li>9 -- NewCredentials: runas /netonly. Pass-the-hash with Mimikatz's sekurlsa::pth also shows up as type 9</li>
+                                <li>10 -- RemoteInteractive: Remote Desktop</li>
+                                <li>11 -- CachedInteractive: logged on with cached domain credentials, without reaching a domain controller</li>
+                            </ul>
+                        </div>
+                        <h2>System.evtx</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">Windows itself, its drivers and its services. The audit policy doesn't control it, so it can fill gaps in the Security log.</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Event ID</th>
+                                    <th class="p-2">What it means</th>
+                                    <th class="p-2">Why it matters</th>
+                                </tr>
+                                <tr><td class="p-2">7045</td><td class="p-2">A service was installed</td><td class="p-2">Persistence, and the classic trace PsExec and similar tools leave on the machine they connect to: a service named PSEXESVC, or a random name that runs a command</td></tr>
+                                <tr><td class="p-2">7036</td><td class="p-2">A service started or stopped</td><td class="p-2">When a service was running</td></tr>
+                                <tr><td class="p-2">7040</td><td class="p-2">A service's start type changed</td><td class="p-2">Such as an attacker setting a security service to Disabled</td></tr>
+                                <tr><td class="p-2">7034</td><td class="p-2">A service ended unexpectedly</td><td class="p-2">A crash, or a service being killed</td></tr>
+                                <tr><td class="p-2">6005 / 6006</td><td class="p-2">Event log service started / stopped</td><td class="p-2">Boot and clean shutdown times</td></tr>
+                                <tr><td class="p-2">6008</td><td class="p-2">Unexpected shutdown</td><td class="p-2">A crash, a power cut or a forced restart</td></tr>
+                                <tr><td class="p-2">1 (Kernel-General)</td><td class="p-2">The system time changed</td><td class="p-2">The same as Security 4616, logged even without auditing</td></tr>
+                                <tr><td class="p-2">104</td><td class="p-2">An event log was cleared</td><td class="p-2">Logged when any log other than Security is cleared. Names the log and the account</td></tr>
+                            </table>
+                        </div>
+                        <h2>Application.evtx</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">Programs write here. Less useful on its own, but it picks up things the other logs miss.</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Event ID</th>
+                                    <th class="p-2">What it means</th>
+                                    <th class="p-2">Why it matters</th>
+                                </tr>
+                                <tr><td class="p-2">1000 / 1002</td><td class="p-2">A program crashed / stopped responding</td><td class="p-2">A crash in a browser, Office or a server program can be a failed exploit</td></tr>
+                                <tr><td class="p-2">1001</td><td class="p-2">Windows Error Reporting</td><td class="p-2">More detail on the crash, including the module that failed</td></tr>
+                                <tr><td class="p-2">1033 / 11707</td><td class="p-2">Windows Installer installed a product</td><td class="p-2">Software installed from an .msi, such as a remote access tool an attacker set up</td></tr>
+                                <tr><td class="p-2">20225 / 20226</td><td class="p-2">VPN connection made / ended (RasClient)</td><td class="p-2">When the machine was on a VPN</td></tr>
+                                <tr><td class="p-2">Varies</td><td class="p-2">Antivirus detections</td><td class="p-2">Many antivirus products log here instead of in a log of their own</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="more-logs">More event logs for specific situations</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <div class="description mb-3">
+                            <p class="m-0">In Event Viewer, most of these are under Applications and Services Logs &gt; Microsoft &gt; Windows, named Microsoft-Windows-[name]/Operational. Several are off by default (marked below), so they only help if someone turned them on before the incident.</p>
+                        </div>
+                        <h2>Sysmon</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">Sysmon is a free Microsoft Sysinternals tool, so its log (Microsoft-Windows-Sysmon/Operational) is only there if someone installed it. Where it is, it's the most detailed source on the machine. What it records depends on its configuration file.</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Event ID</th>
+                                    <th class="p-2">What it records</th>
+                                </tr>
+                                <tr><td class="p-2">1</td><td class="p-2">Process created, with the full command line, file hashes and the parent process</td></tr>
+                                <tr><td class="p-2">3</td><td class="p-2">Network connection, with the process that made it</td></tr>
+                                <tr><td class="p-2">8</td><td class="p-2">CreateRemoteThread: one process starting a thread inside another, a sign of code injection</td></tr>
+                                <tr><td class="p-2">10</td><td class="p-2">Process access, such as a tool opening lsass.exe to dump passwords</td></tr>
+                                <tr><td class="p-2">11</td><td class="p-2">File created</td></tr>
+                                <tr><td class="p-2">12 / 13 / 14</td><td class="p-2">Registry key created or deleted / value set / key renamed. Covers Run keys and other registry persistence</td></tr>
+                                <tr><td class="p-2">15</td><td class="p-2">Alternate data stream created, such as the Mark of the Web on a download, or data hidden in a stream</td></tr>
+                                <tr><td class="p-2">17 / 18</td><td class="p-2">Named pipe created / connected. Cobalt Strike and PsExec both use named pipes</td></tr>
+                                <tr><td class="p-2">22</td><td class="p-2">DNS lookup, with the process that made it</td></tr>
+                                <tr><td class="p-2">23 / 26</td><td class="p-2">File deleted, with a copy saved / with the deletion only logged</td></tr>
+                                <tr><td class="p-2">25</td><td class="p-2">Process tampering, such as process hollowing</td></tr>
+                                <tr><td class="p-2">29</td><td class="p-2">A new executable file was written</td></tr>
+                            </table>
+                        </div>
+                        <h2>Execution and scripts</h2>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Log</th>
+                                    <th class="p-2">Event IDs</th>
+                                    <th class="p-2">What it shows</th>
+                                </tr>
+                                <tr><td class="p-2">PowerShell/Operational</td><td class="p-2">4104, 4103</td><td class="p-2">4104 (script block logging): the code that actually ran, after it was decoded, so obfuscated and fileless attacks show up. 4103 (module logging): the commands run and their parameters. Both are off by default, but Windows logs script blocks it thinks are suspicious as 4104 warnings anyway</td></tr>
+                                <tr><td class="p-2">Windows PowerShell.evtx</td><td class="p-2">400, 403</td><td class="p-2">A PowerShell session started and ended. The HostApplication field shows the command line, such as powershell -enc followed by Base64. On by default</td></tr>
+                                <tr><td class="p-2">Shell-Core/Operational</td><td class="p-2">9707, 9708</td><td class="p-2">Programs started from the Run and RunOnce registry keys at logon, with the full command line (9707), and when they finished (9708)</td></tr>
+                                <tr><td class="p-2">AppLocker (EXE and DLL, MSI and Script)</td><td class="p-2">8003, 8004, 8006, 8007</td><td class="p-2">A program or script blocked (8004, 8007), or one that would have been blocked in audit mode (8003, 8006). Shows what an attacker tried to run. Only there when AppLocker is set up</td></tr>
+                                <tr><td class="p-2">CodeIntegrity/Operational</td><td class="p-2">3033, 3077</td><td class="p-2">DLLs and drivers that failed a signature check or were blocked by Windows Defender Application Control. Can point to a vulnerable driver loaded to switch off security software (BYOVD)</td></tr>
+                                <tr><td class="p-2">OAlerts (Microsoft Office Alerts.evtx)</td><td class="p-2">300</td><td class="p-2">The text of each prompt Office showed the user, such as a security warning, with the program and time. Helps tie a phishing document to the moment the user opened it</td></tr>
+                            </table>
+                        </div>
+                        <h2>Persistence</h2>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Log</th>
+                                    <th class="p-2">Event IDs</th>
+                                    <th class="p-2">What it shows</th>
+                                </tr>
+                                <tr><td class="p-2">TaskScheduler/Operational</td><td class="p-2">106, 140, 141, 200, 201</td><td class="p-2">A task registered (106), updated (140) or deleted (141), and its action started (200) and finished (201). A task deleted soon after it ran is an attacker cleaning up. Security 4698 has the task's command</td></tr>
+                                <tr><td class="p-2">WMI-Activity/Operational</td><td class="p-2">5861, 5857</td><td class="p-2">5861: a permanent WMI event subscription, which runs a command when something happens, such as at startup. A quiet persistence method that leaves nothing in the startup folder or Run keys. 5857: a WMI provider loaded</td></tr>
+                                <tr><td class="p-2">Bits-Client/Operational</td><td class="p-2">3, 59, 60</td><td class="p-2">Background Intelligent Transfer Service jobs created (3), and transfers started (59) and stopped (60), with the URL. Attackers use BITS to download payloads and to keep a foothold</td></tr>
+                                <tr><td class="p-2">AppXDeployment-Server/Operational</td><td class="p-2">Several</td><td class="p-2">App packages (.appx, .msix) installed, and where from. Fake installers packaged as MSIX have been used for initial access</td></tr>
+                            </table>
+                        </div>
+                        <h2>Lateral movement and remote access</h2>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Log</th>
+                                    <th class="p-2">Event IDs</th>
+                                    <th class="p-2">What it shows</th>
+                                </tr>
+                                <tr><td class="p-2">TerminalServices-RemoteConnectionManager/Operational</td><td class="p-2">1149</td><td class="p-2">A Remote Desktop connection authenticated, with the user and source IP. Logged on the machine being connected to</td></tr>
+                                <tr><td class="p-2">TerminalServices-LocalSessionManager/Operational</td><td class="p-2">21, 22, 24, 25</td><td class="p-2">A Remote Desktop session logged on (21), its desktop started (22), it disconnected (24) and reconnected (25), with the source IP</td></tr>
+                                <tr><td class="p-2">RemoteDesktopServices-RdpCoreTS/Operational</td><td class="p-2">131, 98</td><td class="p-2">131: a connection accepted, with the client's IP, logged before anyone signs in. Shows failed and scanning attempts too, and helps when the Security log was cleared</td></tr>
+                                <tr><td class="p-2">TerminalServices-RDPClient/Operational</td><td class="p-2">1024, 1102</td><td class="p-2">Outgoing Remote Desktop connections from this machine, with the destination's name (1024) and IP (1102). Shows where an attacker went next</td></tr>
+                                <tr><td class="p-2">WinRM/Operational</td><td class="p-2">6, 91, 168</td><td class="p-2">PowerShell Remoting and WinRM (Enter-PSSession, Invoke-Command, Evil-WinRM). 6 is on the machine connecting out, with the destination. 91 is on the machine receiving the session, and 168 has the user. There, Windows PowerShell 400 shows wsmprovhost.exe as the host application</td></tr>
+                                <tr><td class="p-2">SMBClient/Security, SMBServer/Security</td><td class="p-2">31001</td><td class="p-2">Failed logons to shared folders (31001, on the client). For shares that were opened, such as C$ and ADMIN$, use Security 5140 (share accessed) and 5145 (file in a share checked), which need File Share auditing</td></tr>
+                                <tr><td class="p-2">OpenSSH/Operational</td><td class="p-2">Several</td><td class="p-2">SSH logons to Windows, with the user and source IP. Only there if the OpenSSH server is installed</td></tr>
+                            </table>
+                        </div>
+                        <h2>Defense evasion and tampering</h2>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Log</th>
+                                    <th class="p-2">Event IDs</th>
+                                    <th class="p-2">What it shows</th>
+                                </tr>
+                                <tr><td class="p-2">Windows Defender/Operational</td><td class="p-2">1116, 1117, 1121, 5001, 5007, 5013</td><td class="p-2">Malware detected (1116) and the action taken (1117). An Attack Surface Reduction rule blocked something (1121). Real-time protection turned off (5001). Settings changed (5007), such as a new exclusion folder so the attacker's tools aren't scanned. Tamper Protection blocked a change (5013)</td></tr>
+                                <tr><td class="p-2">Windows Firewall With Advanced Security/Firewall</td><td class="p-2">2003, 2004, 2005, 2006, 2097, 2099, 2052</td><td class="p-2">A firewall rule added, changed or deleted: 2004, 2005 and 2006 on older builds, 2097, 2099 and 2052 on newer Windows 10 and 11. 2003: a profile setting changed, such as the firewall being turned off. Attackers open ports for remote access or command and control</td></tr>
+                                <tr><td class="p-2">Security-Mitigations/KernelMode and /UserMode</td><td class="p-2">Several</td><td class="p-2">Exploit Protection stepped in to stop something. A sign of an exploit attempt</td></tr>
+                            </table>
+                        </div>
+                        <div class="description mb-3">
+                            <p class="m-0">Log clearing (Security 1102, System 104) and clock changes (Security 4616, System 1) are covered in the tables above. A gap in the record numbers or times of a log is another sign that something was removed.</p>
+                        </div>
+                        <h2>Active Directory and credential theft</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">Most of these are on domain controllers and certificate servers, not on the workstations.</p>
+                        </div>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Log</th>
+                                    <th class="p-2">Event IDs</th>
+                                    <th class="p-2">What it shows</th>
+                                </tr>
+                                <tr><td class="p-2">Security (domain controller)</td><td class="p-2">4662</td><td class="p-2">An operation on a directory object. With the replication rights GUIDs (1131f6aa-... and 1131f6ad-...) and an account that isn't a domain controller, it's DCSync: copying password hashes by pretending to be a domain controller. Needs Directory Service Access auditing</td></tr>
+                                <tr><td class="p-2">Security (domain controller)</td><td class="p-2">4769</td><td class="p-2">A service ticket with Ticket Encryption Type 0x17 (RC4). Many from one user in a short time is Kerberoasting</td></tr>
+                                <tr><td class="p-2">Security (domain controller)</td><td class="p-2">4768</td><td class="p-2">A ticket requested with Pre-Authentication Type 0, for an account that doesn't need pre-authentication. The target of AS-REP roasting</td></tr>
+                                <tr><td class="p-2">Security (domain controller)</td><td class="p-2">5136</td><td class="p-2">A directory object changed, such as a Group Policy Object or a group. Needs Directory Service Changes auditing</td></tr>
+                                <tr><td class="p-2">Security (certificate authority)</td><td class="p-2">4886, 4887</td><td class="p-2">A certificate requested (4886) and issued (4887). A request whose Subject Alternative Name names a different, more powerful user is AD CS abuse (ESC1)</td></tr>
+                                <tr><td class="p-2">Directory Service.evtx</td><td class="p-2">1644</td><td class="p-2">Expensive or inefficient LDAP searches, such as the ones BloodHound's SharpHound makes to map the domain. Off until Field Engineering diagnostic logging is set to 5</td></tr>
+                                <tr><td class="p-2">NTLM/Operational</td><td class="p-2">8001 to 8004</td><td class="p-2">Where NTLM is used, and by which accounts and machines. Helps find NTLM relay and downgrades to NTLMv1. Off until the Restrict NTLM audit policies are set</td></tr>
+                                <tr><td class="p-2">DNSServer/Audit, DNS Server analytical log</td><td class="p-2">Several</td><td class="p-2">Audit: DNS zones and records created, changed or deleted, such as a record pointed at an attacker's server. Analytical (off by default): every query the server answered, for finding command and control domains and DNS tunneling</td></tr>
+                                <tr><td class="p-2">CAPI2/Operational</td><td class="p-2">Several</td><td class="p-2">Certificate checks (off by default). Useful for code signing and certificate abuse cases</td></tr>
+                            </table>
+                        </div>
+                        <h2>Network and location</h2>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Log</th>
+                                    <th class="p-2">Event IDs</th>
+                                    <th class="p-2">What it shows</th>
+                                </tr>
+                                <tr><td class="p-2">DNS-Client/Operational</td><td class="p-2">3006, 3008</td><td class="p-2">Every DNS lookup the machine made (off by default). A lighter option than Sysmon 22, but without the process that asked</td></tr>
+                                <tr><td class="p-2">WLAN-AutoConfig/Operational</td><td class="p-2">8001, 8003</td><td class="p-2">Connected to (8001) and disconnected from (8003) a Wi-Fi network, with its SSID. Places a laptop at a location, or on a rogue access point</td></tr>
+                                <tr><td class="p-2">NetworkProfile/Operational</td><td class="p-2">10000, 10001</td><td class="p-2">Connected to and disconnected from a network, with its name</td></tr>
+                            </table>
+                        </div>
+                        <h2>USB drives and mounted images</h2>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Log</th>
+                                    <th class="p-2">Event IDs</th>
+                                    <th class="p-2">What it shows</th>
+                                </tr>
+                                <tr><td class="p-2">Partition/Diagnostic</td><td class="p-2">1006</td><td class="p-2">Each time a disk connects: its maker, model, serial number and size. The best single source for USB drives used to take data</td></tr>
+                                <tr><td class="p-2">Kernel-PnP/Configuration</td><td class="p-2">400, 410</td><td class="p-2">A device configured (400) and started (410), with its device ID</td></tr>
+                                <tr><td class="p-2">DriverFrameworks-UserMode/Operational</td><td class="p-2">2003, 2100</td><td class="p-2">Devices plugged in and removed (off by default)</td></tr>
+                                <tr><td class="p-2">VHDMP/Operational</td><td class="p-2">1, 2, 12</td><td class="p-2">A virtual disk mounted (1) and unmounted (2), and the type and path of the mounted file (12), including ISO and IMG files. Phishing emails carry ISO and IMG files because the files inside them used to skip the Mark of the Web</td></tr>
+                            </table>
+                        </div>
+                        <h2>Unusual situations</h2>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Log</th>
+                                    <th class="p-2">Event IDs</th>
+                                    <th class="p-2">What it shows</th>
+                                </tr>
+                                <tr><td class="p-2">Hyper-V-VMMS/Admin, Hyper-V-Worker/Admin</td><td class="p-2">Several</td><td class="p-2">Virtual machines created and started. Some ransomware groups have run the encryptor inside a VM so the host's antivirus can't see it. Ragnar Locker did this with VirtualBox, so look for a VirtualBox install as well</td></tr>
+                                <tr><td class="p-2">PrintService/Admin, PrintService/Operational</td><td class="p-2">316, 808, 307</td><td class="p-2">A printer driver added (316) and a plug-in failing to load (808), both traces of PrintNightmare exploits. Documents printed, with the name, user and printer (307, Operational, off by default), for insider cases</td></tr>
+                                <tr><td class="p-2">Diagnostics-Performance/Operational</td><td class="p-2">100, 200</td><td class="p-2">Boot (100) and shutdown (200) times and how long they took. Shows when the machine was in use</td></tr>
+                                <tr><td class="p-2">User Profile Service/Operational</td><td class="p-2">Several</td><td class="p-2">User profiles loaded at logon. An account's first logon creates its profile, so a new attacker-made account stands out</td></tr>
+                                <tr><td class="p-2">Security</td><td class="p-2">4800, 4801</td><td class="p-2">Workstation locked and unlocked. Helps answer who was at the keyboard. Needs Other Logon/Logoff Events auditing</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="evtx-analysis">Working with the event logs</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Where to look for each stage of an attack</h2>
+                        <div class="table-responsive mb-3">
+                            <table class="table-bordered border w-100">
+                                <tr>
+                                    <th class="p-2">Stage</th>
+                                    <th class="p-2">Logs and event IDs</th>
+                                </tr>
+                                <tr><td class="p-2">Initial access</td><td class="p-2">Security 4624 and 4625 (types 3 and 10), Remote Desktop 1149, 21 and 131, VHDMP 1 and 12, OAlerts 300, Defender 1116</td></tr>
+                                <tr><td class="p-2">Execution</td><td class="p-2">Security 4688, Sysmon 1, PowerShell 4104 and 400, AppLocker 8004, Shell-Core 9707</td></tr>
+                                <tr><td class="p-2">Persistence</td><td class="p-2">System 7045, Security 4697, 4698 and 4720, TaskScheduler 106, WMI-Activity 5861, Bits-Client 3, Sysmon 13</td></tr>
+                                <tr><td class="p-2">Privilege escalation</td><td class="p-2">Security 4672, 4728, 4732, 4756 and 4648</td></tr>
+                                <tr><td class="p-2">Credential access</td><td class="p-2">Sysmon 10 on lsass.exe, Security 4769 (RC4), 4768 (no pre-authentication), 4662 (DCSync), bursts of 4625</td></tr>
+                                <tr><td class="p-2">Lateral movement</td><td class="p-2">Security 4624 (types 3 and 10), 4648, 5140 and 5145. System 7045 on the target. WinRM 6 and 91. RDPClient 1024 on the source</td></tr>
+                                <tr><td class="p-2">Command and control, exfiltration</td><td class="p-2">Sysmon 3 and 22, DNS-Client 3006, Bits-Client 59, Firewall 2004 and 2097, Partition 1006 for USB drives</td></tr>
+                                <tr><td class="p-2">Defense evasion and cleanup</td><td class="p-2">Security 1102, 1100, 4719 and 4616. System 104 and 7040. Defender 5001 and 5007. TaskScheduler 141</td></tr>
+                            </table>
+                        </div>
+                        <h2>Logs that are off or too small by default</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">Many of the most useful logs record nothing until someone turns them on, and the rest are small enough that a busy machine overwrites them within days. Part of the job is knowing what should be there, and recommending it's turned on before an incident, not after.</p>
+                        </div>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>The Security log is 20 MB by default on Windows 10 and 11. A busy machine fills it in days, and the oldest events are overwritten</li>
+                                <li>4688 needs Audit Process Creation, plus the "Include command line in process creation events" policy to show the command line</li>
+                                <li>PowerShell script block logging (4104) and module logging (4103) need a group policy</li>
+                                <li>Sysmon has to be installed, with a configuration file</li>
+                                <li>Off by default: DNS-Client, CAPI2, PrintService/Operational, DriverFrameworks-UserMode, NTLM auditing, Directory Service diagnostics and DNS Server analytical logging</li>
+                                <li>A log that's empty or missing is a finding in itself: either it was never turned on, or someone turned it off or cleared it</li>
+                            </ul>
+                        </div>
+                        <h5>Checking and changing logs (administrator prompt)</h5>
+                        <pre class="light-mode">C:\&gt; wevtutil gl Security</pre>
+                        <div class="description mb-3">
+                            <p class="m-0">Shows whether a log is enabled, its maximum size, and whether it overwrites old events when full.</p>
+                        </div>
+                        <pre class="light-mode">C:\&gt; wevtutil sl Microsoft-Windows-DNS-Client/Operational /e:true</pre>
+                        <div class="description mb-3">
+                            <p class="m-0">Turns on a log that's off by default.</p>
+                        </div>
+                        <pre class="light-mode">C:\&gt; wevtutil sl Security /ms:1073741824</pre>
+                        <div class="description mb-3">
+                            <p class="m-0">Sets the Security log's maximum size to 1 GB. The size is in bytes.</p>
+                        </div>
+                        <pre class="light-mode">C:\&gt; auditpol /set /subcategory:"Process Creation" /success:enable</pre>
+                        <div class="description mb-3">
+                            <p class="m-0">Turns on 4688. auditpol /get /category:* lists everything that's audited now.</p>
+                        </div>
+                        <h2>EvtxECmd</h2>
+                        <div class="description mb-3">
+                            <p class="m-0">The same workflow as the $MFT: collect the logs, parse them to CSV, then filter in Timeline Explorer. EvtxECmd has a map for each common event ID that pulls the useful fields (user, IP, command line, service name) into the same few columns for every log, so all the logs fit in one CSV. KAPE's EventLogs target collects the whole Logs folder.</p>
+                        </div>
+                        <pre class="light-mode">C:\&gt; kape.exe --tsource C: --tdest E:\Evidence --target EventLogs</pre>
+                        <pre class="light-mode">C:\&gt; EvtxECmd.exe -d "E:\Evidence\C\Windows\System32\winevt\Logs" --csv "E:\Out" --csvf evtx.csv</pre>
+                        <h5>The following are the Arguments/Options that are widely used:</h5>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>-d [folder] -- parse every .evtx file in the folder and its subfolders. -f [file] parses one log</li>
+                                <li>--csv [folder] --csvf [name] -- where to save the CSV, and its name</li>
+                                <li>--inc [IDs] -- only these event IDs, such as --inc 4624,4625,4648,4672,7045,1102. --exc leaves them out instead</li>
+                                <li>--sd [date] / --ed [date] -- only events after / before this time, in UTC</li>
+                                <li>--rr -- also recover records left in the log's slack space and in chunks emptied when the log was cleared, marked in a Recovered column. Worth running when you find a 1102 or 104</li>
+                                <li>--vss -- also parse the logs in the drive's Volume Shadow Copies</li>
+                                <li>--sync -- download the latest maps first</li>
+                            </ul>
+                        </div>
+                        <h5>In Timeline Explorer</h5>
+                        <div class="description mb-3">
+                            <ul class="list">
+                                <li>Group by Channel, then EventId, to see which logs and events are in the file and how many of each</li>
+                                <li>MapDescription says what each event means in words. PayloadData1 to PayloadData6 hold the fields the map pulled out, such as the logon type, source IP or service path, and change from one event ID to the next</li>
+                                <li>Filter EventId for the IDs above, and UserName or RemoteHost for an account or IP you're following</li>
+                                <li>Sort by TimeCreated to put events from every log in one timeline. It's in UTC, like the USN Journal, so the two line up: a 7045 service install a second after an exe appears in the journal ties them together</li>
+                            </ul>
+                        </div>
+                        <h5>Querying a live machine with PowerShell</h5>
+                        <pre class="light-mode">PS C:\&gt; Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} -MaxEvents 20</pre>
+                        <div class="description mb-3">
+                            <p class="m-0">The 20 newest failed logons. Change the log name and IDs for any of the logs above.</p>
+                        </div>
+                        <pre class="light-mode">PS C:\&gt; Get-WinEvent -ListLog * | Where-Object RecordCount | Sort-Object RecordCount -Descending | Select-Object LogName, RecordCount, IsEnabled</pre>
+                        <div class="description mb-3">
+                            <p class="m-0">Lists every log that has events in it, biggest first. A quick way to see which of the logs above are on.</p>
+                        </div>
+                        <h2>Hayabusa and Chainsaw</h2>
+                        <div class="description">
+                            <p class="m-0">Both run detection rules (Sigma rules, plus their own) over a folder of .evtx files and list the hits on a timeline. They're faster for a first pass over many machines. EvtxECmd and Timeline Explorer are better for reading the detail once you know where to look.</p>
+                        </div>
+                        <p class="pt-3"> Link to Documentation: <a
+                                href="https://github.com/EricZimmerman/evtx">https://github.com/EricZimmerman/evtx</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div>
                 <h1 class="p-4 pb-0" id="tools">Tools</h1>
                 <div class="component-container">
                     <div class="m-0 p-4">
@@ -346,6 +695,12 @@
                                 <li>.NET 10 Desktop Runtime, which Timeline Explorer needs: <a href="https://dotnet.microsoft.com/en-us/download/dotnet/10.0">https://dotnet.microsoft.com/en-us/download/dotnet/10.0</a></li>
                                 <li>All of Eric Zimmerman's tools, including Get-ZimmermanTools, which downloads and updates them all: <a href="https://ericzimmerman.github.io/">https://ericzimmerman.github.io/</a></li>
                                 <li>KAPE documentation: <a href="https://ericzimmerman.github.io/KapeDocs/">https://ericzimmerman.github.io/KapeDocs/</a></li>
+                                <li>EvtxECmd: <a href="https://github.com/EricZimmerman/evtx">https://github.com/EricZimmerman/evtx</a></li>
+                                <li>Sysmon: <a href="https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon">https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon</a></li>
+                                <li>Hayabusa: <a href="https://github.com/Yamato-Security/hayabusa">https://github.com/Yamato-Security/hayabusa</a></li>
+                                <li>Chainsaw: <a href="https://github.com/WithSecureLabs/chainsaw">https://github.com/WithSecureLabs/chainsaw</a></li>
+                                <li>Microsoft's list of events to monitor: <a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor">https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor</a></li>
+                                <li>Security event ID encyclopedia (Ultimate Windows Security): <a href="https://www.ultimatewindowssecurity.com/securitylog/encyclopedia/">https://www.ultimatewindowssecurity.com/securitylog/encyclopedia/</a></li>
                                 <li>fsutil usn: <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-usn">https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-usn</a></li>
                                 <li>How MFTECmd works out old folder paths from the journal (NTFS Usnjrnl Rewind): <a href="https://cybercx.com.au/blog/ntfs-usnjrnl-rewind/">https://cybercx.com.au/blog/ntfs-usnjrnl-rewind/</a></li>
                             </ul>

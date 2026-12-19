@@ -1,81 +1,88 @@
-// Fetch Valorant API info
-//apiFetch();
+// Valorant agent roulette wheel (JavaScript Components page).
+// Fetches the current agent list from valorant-api.com, lays the agents out in
+// a long strip, and slides the strip to a random agent when the button is pressed.
 
-$(document).ready(function () {
-  //setup multiple rows of colours, can also add and remove while spinning but overall this is easier.
+(() => {
+  const AGENTS_URL = "https://valorant-api.com/v1/agents?isPlayableCharacter=true";
+  const CARD_WIDTH = 75 + 3.5 * 2; // card width plus its side margins, in px (see the page's styles)
+  const ROWS = 45; // copies of the agent list in the strip, so it looks endless while spinning
+  const SPIN_ROWS = 12; // how many copies it passes before stopping
+  const SPIN_SECONDS = 6;
+
+  const wheel = document.querySelector(".roulette-wrapper .wheel");
+  const spinButton = document.getElementById("spin-wheel");
+  let agentCount = 0;
+
+  // Gradient colours come from the API as RRGGBBAA hex. Anything else is ignored,
+  // so data from the API can only ever end up in the page as a colour.
+  function gradient(colours) {
+    const valid = (colours || []).filter((colour) => /^[0-9a-f]{6,8}$/i.test(colour));
+    return valid.length > 1 ? `linear-gradient(${valid.map((colour) => "#" + colour).join(", ")})` : "";
+  }
+
+  function agentCard(agent) {
+    const card = document.createElement("div");
+    card.className = "card border border-3";
+    card.style.backgroundImage = gradient(agent.backgroundGradientColors);
+    const image = document.createElement("img");
+    image.className = "card-img m-0 object-fit-cover";
+    image.src = agent.displayIcon;
+    image.alt = agent.displayName;
+    image.decoding = "async";
+    card.append(image);
+    return card;
+  }
+
+  async function initWheel() {
+    spinButton.disabled = true;
+    try {
+      const response = await fetch(AGENTS_URL);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const agents = (await response.json()).data;
+      agentCount = agents.length;
+
+      const row = document.createElement("div");
+      row.className = "row m-0 d-flex flex-nowrap";
+      row.append(...agents.map(agentCard));
+      for (let i = 0; i < ROWS; i++) {
+        wheel.append(row.cloneNode(true));
+      }
+      spinButton.disabled = false;
+    } catch (error) {
+      console.error("Roulette wheel:", error);
+      const message = document.createElement("p");
+      message.className = "p-3 m-0";
+      message.textContent = "The agent list couldn't be loaded from valorant-api.com. Refresh the page to try again.";
+      wheel.replaceChildren(message);
+    }
+  }
+
+  function spinWheel() {
+    spinButton.disabled = true;
+    const position = Math.floor(Math.random() * agentCount);
+    // Land somewhere inside the chosen card, not always dead centre.
+    const offset = Math.floor(Math.random() * CARD_WIDTH) - CARD_WIDTH / 2;
+    const landingPosition = SPIN_ROWS * agentCount * CARD_WIDTH + position * CARD_WIDTH + offset;
+    // A slightly different easing each spin, so it doesn't feel scripted.
+    const easeX = Math.floor(Math.random() * 50) / 100;
+    const easeY = Math.floor(Math.random() * 20) / 100;
+
+    wheel.style.transitionTimingFunction = `cubic-bezier(0, ${easeX}, ${easeY}, 1)`;
+    wheel.style.transitionDuration = `${SPIN_SECONDS}s`;
+    wheel.style.transform = `translate3d(-${landingPosition}px, 0px, 0px)`;
+
+    setTimeout(() => {
+      // Jump back to the same agent near the start of the strip, without animating,
+      // so the next spin has room to run.
+      wheel.style.transitionTimingFunction = "";
+      wheel.style.transitionDuration = "";
+      wheel.style.transform = `translate3d(${-(position * CARD_WIDTH + offset)}px, 0px, 0px)`;
+      spinButton.disabled = false;
+    }, SPIN_SECONDS * 1000);
+  }
+
+  spinButton.addEventListener("click", spinWheel);
   initWheel();
-
-  $("button").on("click", function () {
-    document.getElementById( 'spin-wheel' ).disabled = true;
-    spinWheel();
-  });
-});
-
-async function initWheel() {
-  var agentsList = [];
-  // Get request to valorant API
-  let data = await fetch("https://valorant-api.com/v1/agents?isPlayableCharacter=true");
-  // Parse the response to JSON
-  let agents = await data.json();
-  //console.log(agents.data);
-  // Get all Agent names
-  for (let i = 0; i < agents.data.length; i++) {
-    //console.log("from apiFetch: " + i + " " + agents.data[i].displayName + " class: " + agents.data[i].role.displayName );
-    //console.log(agents.data[i].displayIcon);
-    agentsList.push([agents.data[i].displayName, agents.data[i].role.displayName, agents.data[i].displayIcon, agents.data[i].backgroundGradientColors]);
-  }
-
-  //console.log(agentsList);
-  var $wheel = $(".roulette-wrapper .wheel"),
-    row = "";
-
-  row += "<div class='row m-0 d-flex flex-nowrap'>";
-
-  for (let i = 0; i < agentsList.length; i++) {
-    row += "  <div class='card border border-3'style='background-image:linear-gradient(#" + agentsList[i][3][0] + ", #" + agentsList[i][3][1] + ", #" + agentsList[i][3][2] + ", #" + agentsList[i][3][3] + ");'><img src='" + agentsList[i][2] + "' class='card-img m-0 object-fit-cover'></div>";
-  }
-  row += "</div>";
-
-  for (var x = 0; x < 45; x++) {
-    $wheel.append(row);
-  }
-}
-
-function spinWheel() {
-  var $wheel = $(".roulette-wrapper .wheel"),
-    order = [0, 18, 11, 5, 21, 10, 6, 9, 20, 16, 7, 8, 1, 14, 17, 2, 13, 3, 12, 4, 15, 19],
-    position = order.indexOf(Math.floor(Math.random() * 22));
-
-  //randomise position to land
-  var rows = 12,
-    card = 75 + 3.5 * 2,
-    landingPosition = rows * 22 * card + position * card;
-
-  var randomize = Math.floor(Math.random() * 75) - 75 / 2;
-
-  landingPosition = landingPosition + randomize;
-
-  var object = {
-    x: Math.floor(Math.random() * 50) / 100,
-    y: Math.floor(Math.random() * 20) / 100
-  };
-
-  $wheel.css({
-    "transition-timing-function":
-      "cubic-bezier(0," + object.x + "," + object.y + ",1)",
-    "transition-duration": "6s",
-    transform: "translate3d(-" + landingPosition + "px, 0px, 0px)"
-  });
-
-  setTimeout(function () {
-    $wheel.css({
-      "transition-timing-function": "",
-      "transition-duration": ""
-    });
-
-    document.getElementById( 'spin-wheel' ).disabled = false;
-    var resetTo = -(position * card + randomize);
-    $wheel.css("transform", "translate3d(" + resetTo + "px, 0px, 0px)");
-  }, 6 * 1000);
-
-}
+})();

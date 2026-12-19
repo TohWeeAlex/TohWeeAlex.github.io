@@ -117,7 +117,7 @@ function buildMobileNav(nav, sections) {
     "data-bs-target": "#offcanvasDarkNavbar",
     "aria-controls": "offcanvasDarkNavbar",
     "aria-label": "Toggle navigation",
-  }, [el("i", { class: "fas fa-bars", style: "font-size: 20px" })]);
+  }, [el("span", { class: "navbar-toggler-icon" })]);
 
   const panel = el("div", {
     class: "offcanvas offcanvas-start text-bg-dark",
@@ -153,14 +153,21 @@ async function getNavBar() {
 
   const navBar = el("div", { id: "NavBar" }, [buildDesktopNav(nav, sections), buildMobileNav(nav, sections)]);
   document.body.insertBefore(navBar, document.body.firstElementChild);
+  // Give the new navbar the saved light/dark mode (LightDarkMode.js).
   initialMode();
 }
 
 // Load the easter eggs (see EasterEggs.js) on every page.
 document.head.append(el("script", { src: siteUrl("Javascript/EasterEggs.js").href }));
 
-// Build the nav once the page has loaded. jQuery, which LightDarkMode.js
-// needs, is loaded before this script on every page, so it's ready by then.
-document.addEventListener("DOMContentLoaded", () => {
+// Build the nav once the page has been read. Pages load this script with
+// "defer", so that is normally already the case when it runs.
+function startNavBar() {
   getNavBar().catch((error) => console.error("Navbar:", error));
-});
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startNavBar);
+} else {
+  startNavBar();
+}

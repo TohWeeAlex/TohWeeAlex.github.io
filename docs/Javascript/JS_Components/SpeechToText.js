@@ -1,157 +1,118 @@
-let audioVisualizer;
+// Voice to text (JavaScript Components page).
+// SpeechRecognition (Web Speech API) turns speech into text, and an
+// AnalyserNode (Web Audio API) drives the bars that react to the microphone.
 
-var SpeechRecognition = SpeechRecognition || webkitSpeechRecognition
-var SpeechRecognitionEvent = SpeechRecognitionEvent || webkitSpeechRecognitionEvent
-let speechToText = new SpeechRecognition();
-speechToText.lang = "en-US";
+(() => {
+  const BAR_COUNT = 16;
 
-document.addEventListener("DOMContentLoaded", function() {
-    const VPStartBtn = document.getElementById( 'VPStartBtn' );
-    const VPStopBtn = document.getElementById( 'VPStopBtn' )
-    const textarea = document.getElementById( 'prompt' );
-    const audioVisual = document.getElementById( 'audio-visual-container' );
-    const copyBtn = document.getElementById( "copyText" );
+  const startButton = document.getElementById("VPStartBtn");
+  const stopButton = document.getElementById("VPStopBtn");
+  const copyButton = document.getElementById("copyText");
+  const textarea = document.getElementById("prompt");
+  const container = document.getElementById("audio-visual-container");
 
-    const main = document.createElement( "main" );
-    main.setAttribute( "id", "audio-visual" );
+  // Everything that has to be shut down when listening stops.
+  let session = null;
 
-    VPStartBtn.addEventListener("click", function() {
-      // disable button to prevent multiple input
-      VPStartBtn.classList.add("disabled"); 
-      VPStartBtn.setAttribute("aria-disabled", "true");
-      // dark overlay
-      textarea.style.backgroundColor = "black";
-      // create <main>
-      audioVisual.insertBefore(main, audioVisual.firstElementChild);
-      // activate "stop" button
-      VPStopBtn.classList.remove("d-none");
-      // intilize the audio visualizer
-      init();
-      // speech recognition start
-      speechToText.start()
-      speechToText.onresult = function(event) {
-        var audioPrompt = event.results[0][0].transcript;
-        if (textarea.value == "") {
-          textarea.value = audioPrompt;
-        }
-        else {
-          textarea.value += " " + audioPrompt;
-        }
-      };
-      speechToText.onspeechend = function() {
-        // stop the speech recognizer from listening further
-        speechToText.stop();
-        // stop the audio visualizer from using resources
-        audioVisualizer.audioContext.close();
-        document.getElementById("audio-visual").remove();
-        textarea.style.backgroundColor = "white";
-        // Reactivate voice input button
-        VPStartBtn.classList.remove("disabled"); 
-        VPStartBtn.removeAttribute("aria-disabled");
-        // deactivate "stop" button
-        VPStopBtn.classList.add("d-none");
-      }
-    });
-
-    VPStopBtn.addEventListener("click", function() {
-      // stop the speech recognizer from listening further
-      speechToText.stop();
-      // stop the audio visualizer from using resources
-      audioVisualizer.audioContext.close();
-      document.getElementById("audio-visual").remove();
-      textarea.style.backgroundColor = "white";
-      // Reactivate voice input button
-      VPStartBtn.classList.remove("disabled"); 
-      VPStartBtn.removeAttribute("aria-disabled");
-      // deactivate "stop" button
-      VPStopBtn.classList.add("d-none");
-    });
-
-  copyBtn.addEventListener("click", function() {
-      // textarea selection 
+  copyButton.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(textarea.value);
+      copyButton.textContent = "Copied!";
+    } catch {
       textarea.select();
-      // textarea selection for mobile
-      textarea.setSelectionRange(0, Number.MAX_SAFE_INTEGER);
-      // Copy the text inside the textarea
-      navigator.clipboard.writeText(textarea.value);
-      alert("Copied text: '" + textarea.value + "'");
+      copyButton.textContent = "Press Ctrl+C to copy";
+    }
+    setTimeout(() => (copyButton.textContent = "Copy"), 2000);
   });
-});
 
-class AudioVisualizer {
-    constructor( audioContext, processFrame, processError ) {
-      this.audioContext = audioContext;
-      this.processFrame = processFrame;
-      this.connectStream = this.connectStream.bind( this );
-      navigator.mediaDevices.getUserMedia( { audio: true, video: false } )
-        .then( this.connectStream )
-        .catch( ( error ) => {
-          if ( processError ) {
-            processError( error );
-          }
-        } );
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    startButton.disabled = true;
+    textarea.placeholder = "Voice input isn't supported in this browser. Try Chrome, Edge or Safari.";
+    return;
+  }
+
+  // Draws the bars from the microphone's frequency data on every frame.
+  function startVisualizer(visualizer, stream) {
+    const audioContext = new AudioContext();
+    const analyser = audioContext.createAnalyser();
+    analyser.smoothingTimeConstant = 0.5;
+    analyser.fftSize = 32;
+    audioContext.createMediaStreamSource(stream).connect(analyser);
+
+    const bars = Array.from({ length: BAR_COUNT }, () => visualizer.appendChild(document.createElement("div")));
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    let frame = 0;
+    const draw = () => {
+      analyser.getByteFrequencyData(data);
+      bars.forEach((bar, i) => {
+        const value = data[i] / 255;
+        bar.style.transform = `scaleY(${value})`;
+        bar.style.opacity = Math.max(0.25, value);
+      });
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      audioContext.close();
+    };
+  }
+
+  function stopListening() {
+    if (!session) {
+      return;
     }
-  
-    connectStream( stream ) {
-      this.analyser = this.audioContext.createAnalyser();
-      const source = this.audioContext.createMediaStreamSource( stream );
-      source.connect( this.analyser );
-      this.analyser.smoothingTimeConstant = 0.5;
-      this.analyser.fftSize = 32;
-  
-      this.initRenderLoop( this.analyser );
+    session.recognition.stop();
+    session.stopVisualizer?.();
+    // Release the microphone so the browser's "recording" indicator goes away.
+    session.stream?.getTracks().forEach((track) => track.stop());
+    session.visualizer.remove();
+    session = null;
+
+    textarea.classList.remove("listening");
+    startButton.disabled = false;
+    stopButton.classList.add("d-none");
+  }
+
+  async function startListening() {
+    if (session) {
+      return;
     }
-  
-    initRenderLoop() {
-      const frequencyData = new Uint8Array( this.analyser.frequencyBinCount );
-      const processFrame = this.processFrame || ( () => {} );
-  
-      const renderFrame = () => {
-        this.analyser.getByteFrequencyData( frequencyData );
-        processFrame( frequencyData );
-  
-        requestAnimationFrame( renderFrame );
-      };
-      requestAnimationFrame( renderFrame );
+    const visualizer = document.createElement("div");
+    visualizer.id = "audio-visual";
+    container.prepend(visualizer);
+
+    const recognition = new Recognition();
+    recognition.lang = "en-US";
+    recognition.onresult = (event) => {
+      const words = event.results[0][0].transcript;
+      textarea.value = textarea.value === "" ? words : `${textarea.value} ${words}`;
+    };
+    recognition.onend = stopListening;
+    session = { recognition, visualizer };
+
+    startButton.disabled = true;
+    stopButton.classList.remove("d-none");
+    textarea.classList.add("listening");
+    recognition.start();
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      if (session?.recognition !== recognition) {
+        // Stopped while the browser was asking for permission.
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      session.stream = stream;
+      session.stopVisualizer = startVisualizer(visualizer, stream);
+    } catch {
+      visualizer.classList.add("error");
+      visualizer.textContent = "Please allow access to your microphone in order to see this demo.";
     }
   }
-  
-  let init = () => {
-    const visualMainElement = document.getElementById( 'audio-visual' );
-    const visualValueCount = 16;
-    let visualElements;
-    const createDOMElements = () => {
-      for (let i = 0; i < visualValueCount; ++i ) {
-        const container = document.createElement( 'div' );
-        visualMainElement.appendChild( container );
-      }
-    
-      visualElements = document.querySelectorAll( 'main div' );
-    };
-    createDOMElements();
-    // Creating initial DOM elements
-    let audioContext = new AudioContext();
-    const initDOM = () => {
-      visualMainElement.innerHTML = '';
-      createDOMElements();
-    };
-    initDOM();
-  
-    // Swapping values around for a better visuectal eff
-    const processFrame = ( data ) => {
-      const values = Object.values( data );
-      for (let i = 0; i < visualValueCount; ++i ) {
-        const value = values[i] / 255;
-        const elmStyles = visualElements[i].style;
-        elmStyles.transform = `scaleY( ${ value } )`;
-        elmStyles.opacity = Math.max( .25, value );
-      }
-    };
-  
-    const processError = () => {
-      visualMainElement.classList.add( 'error' );
-      visualMainElement.innerText = 'Please allow access to your microphone in order to see this demo.';
-    }
-  
-    audioVisualizer = new AudioVisualizer( audioContext, processFrame, processError );
-  };
+
+  startButton.addEventListener("click", startListening);
+  stopButton.addEventListener("click", stopListening);
+})();

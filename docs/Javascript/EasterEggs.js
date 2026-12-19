@@ -103,8 +103,8 @@ function buildTerminal() {
   });
   document.body.append(terminal.backdrop);
 
-  print("You found the hidden terminal. Easter egg 2 of 2.");
-  print('Type "help" to see what it can do.');
+  printLine("You found the hidden terminal. Easter egg 2 of 2.");
+  printLine('Type "help" to see what it can do.');
 }
 
 function openTerminal(opener) {
@@ -128,7 +128,8 @@ function closeTerminal() {
 }
 
 // Adds one line to the output. Parts can be strings or elements (like links).
-function print(...parts) {
+// Not called print(), which would replace the browser's window.print().
+function printLine(...parts) {
   terminal.output.append(el("div", { class: "terminal-text" }, parts));
   terminal.output.scrollTop = terminal.output.scrollHeight;
 }
@@ -150,7 +151,7 @@ function onTerminalKey(event) {
 async function runCommand(line) {
   const text = line.trim();
   terminal.input.value = "";
-  print(promptText() + " " + text);
+  printLine(promptText() + " " + text);
   if (text === "") {
     return;
   }
@@ -160,13 +161,13 @@ async function runCommand(line) {
   const [name, ...args] = text.split(/\s+/);
   const command = COMMANDS[name.toLowerCase()];
   if (!command) {
-    print(`command not found: ${name}. Type "help" for the list.`);
+    printLine(`command not found: ${name}. Type "help" for the list.`);
     return;
   }
   try {
     await command.run(args);
   } catch (error) {
-    print(`${name}: something went wrong (${error.message})`);
+    printLine(`${name}: something went wrong (${error.message})`);
   }
 }
 
@@ -193,7 +194,7 @@ const COMMANDS = {
     run() {
       for (const [name, command] of Object.entries(COMMANDS)) {
         if (command.about) {
-          print(`${name.padEnd(8)} ${command.about}`);
+          printLine(`${name.padEnd(8)} ${command.about}`);
         }
       }
     },
@@ -201,7 +202,7 @@ const COMMANDS = {
   whoami: {
     about: "who you are logged in as",
     run() {
-      print(terminal.user);
+      printLine(terminal.user);
     },
   },
   ls: {
@@ -209,17 +210,17 @@ const COMMANDS = {
     async run(args) {
       const sections = await navSections();
       if (args.length === 0) {
-        print(sections.map((section) => section.label + "/").join("  "));
+        printLine(sections.map((section) => section.label + "/").join("  "));
         return;
       }
       const wanted = args.join(" ").replace(/\/$/, "").toLowerCase();
       const section = sections.find((item) => item.label.toLowerCase() === wanted);
       if (!section) {
-        print(`ls: no such section: ${args.join(" ")}`);
+        printLine(`ls: no such section: ${args.join(" ")}`);
         return;
       }
       for (const page of section.pages) {
-        print(page.label);
+        printLine(page.label);
       }
     },
   },
@@ -228,7 +229,7 @@ const COMMANDS = {
     async run(args) {
       const wanted = args.join(" ").toLowerCase();
       if (wanted === "") {
-        print("open: which page? Try ls to see them.");
+        printLine("open: which page? Try ls to see them.");
         return;
       }
       if (wanted === "home") {
@@ -238,7 +239,7 @@ const COMMANDS = {
       const pages = (await navSections()).flatMap((section) => section.pages);
       const page = pages.find((item) => item.label.toLowerCase() === wanted);
       if (!page) {
-        print(`open: no page called ${args.join(" ")}`);
+        printLine(`open: no page called ${args.join(" ")}`);
         return;
       }
       window.location.href = siteUrl(page.path).href;
@@ -248,13 +249,13 @@ const COMMANDS = {
     about: "switch between light and dark mode",
     run() {
       viewChange();
-      print(`Lights ${localStorage.getItem("viewMode") === "dark" ? "off" : "on"}.`);
+      printLine(`Lights ${localStorage.getItem("viewMode") === "dark" ? "off" : "on"}.`);
     },
   },
   hint: {
     about: "a nudge towards the flag",
     run() {
-      print("Websites leave notes for search engine crawlers. Have a look at /robots.txt.");
+      printLine("Websites leave notes for search engine crawlers. Have a look at /robots.txt.");
     },
   },
   submit: {
@@ -262,21 +263,21 @@ const COMMANDS = {
     async run(args) {
       const guess = args.join(" ");
       if (guess === "") {
-        print("submit: usage: submit flag{...}");
+        printLine("submit: usage: submit flag{...}");
         return;
       }
       if (!window.crypto || !crypto.subtle) {
-        print("submit: this browser can't check flags here. Try the live site over https.");
+        printLine("submit: this browser can't check flags here. Try the live site over https.");
         return;
       }
       if ((await sha256Hex(guess)) !== FLAG_SHA256) {
-        print("Not quite. Type hint if you're stuck.");
+        printLine("Not quite. Type hint if you're stuck.");
         return;
       }
       terminal.user = "root";
       terminal.prompt.textContent = promptText();
-      print("Correct! You found both easter eggs and got root.");
-      print(
+      printLine("Correct! You found both easter eggs and got root.");
+      printLine(
         "Tell me how you got here on ",
         el("a", { href: LINKEDIN_URL, target: "_blank", rel: "noopener" }, ["LinkedIn"]),
         "."
@@ -285,12 +286,12 @@ const COMMANDS = {
   },
   sudo: {
     run() {
-      print(`${terminal.user} is not in the sudoers file. This incident will be reported.`);
+      printLine(`${terminal.user} is not in the sudoers file. This incident will be reported.`);
     },
   },
   rm: {
     run() {
-      print("rm: permission denied. Nice try though.");
+      printLine("rm: permission denied. Nice try though.");
     },
   },
   clear: {

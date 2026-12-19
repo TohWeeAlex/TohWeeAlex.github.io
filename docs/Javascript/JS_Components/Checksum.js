@@ -1,57 +1,87 @@
-const dropzone = document.getElementById('dropzone_checksum');
-const fileInput = document.getElementById('fileInput_checksum');
-const expectedHashInput = document.getElementById('expectedHash');
-const checksumIDer = document.getElementById('checksumID');
-let selectedFile = null;
+// Checksum verifier (JavaScript Components page).
+// Hashes a file in the browser with the Web Crypto API and compares it with
+// the hash the user pastes in. The file never leaves the visitor's computer.
 
-dropzone.addEventListener('click', () => fileInput.click());
+(() => {
+  const dropzone = document.getElementById("dropzone_checksum");
+  const fileInput = document.getElementById("fileInput_checksum");
+  const expectedHashInput = document.getElementById("expectedHash");
+  const algorithmLabel = document.getElementById("checksumID");
+  const computeButton = document.getElementById("computeChecksum");
+  const result = document.getElementById("result");
+  let selectedFile = null;
 
-fileInput.addEventListener('change', e => {
-    selectedFile = e.target.files[0];
-    dropzone.textContent = `Selected: ${selectedFile.name}`;
-});
+  // Web Crypto can't do MD5, so only the SHA family is offered.
+  const ALGORITHM_BY_LENGTH = { 40: "SHA-1", 64: "SHA-256", 96: "SHA-384", 128: "SHA-512" };
 
-dropzone.addEventListener('drop', e => {
-    e.preventDefault();
-    selectedFile = e.dataTransfer.files[0];
-    dropzone.textContent = `Selected: ${selectedFile.name}`;
-    fileInput.files = e.dataTransfer.files;
-});
+  function detectAlgorithm(hash) {
+    return /^[0-9a-f]+$/.test(hash) ? ALGORITHM_BY_LENGTH[hash.length] : undefined;
+  }
 
-expectedHashInput.addEventListener('input', e => {
-    console.log("Hash input changed")
-    let len = expectedHashInput.value.trim().length;
-    let hashAlgo;
-    if (len === 64) {
-        hashAlgo = 'SHA-256';
+  function selectFile(file) {
+    if (!file) {
+      return;
     }
-    if (len === 40) {
-        hashAlgo = 'SHA-1';
+    selectedFile = file;
+    dropzone.textContent = `Selected: ${file.name}`;
+  }
+
+  function showResult(text, className) {
+    result.replaceChildren(Object.assign(document.createElement("p"), { className, textContent: text }));
+  }
+
+  dropzone.addEventListener("click", () => fileInput.click());
+  dropzone.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      fileInput.click();
     }
-    if (len === 32) {
-        hashAlgo = 'MD5';
-    }   
-    checksumIDer.innerHTML = ` <strong>${hashAlgo} Hash detected</strong> `;
-});
+  });
+  fileInput.addEventListener("change", () => selectFile(fileInput.files[0]));
 
-async function computeChecksum() {
-    if (!selectedFile) return alert("No file selected");
+  // The browser only fires "drop" if "dragover" is cancelled first.
+  dropzone.addEventListener("dragover", (event) => event.preventDefault());
+  dropzone.addEventListener("drop", (event) => {
+    event.preventDefault();
+    selectFile(event.dataTransfer.files[0]);
+  });
 
+  expectedHashInput.addEventListener("input", () => {
+    const hash = expectedHashInput.value.trim().toLowerCase();
+    const algorithm = detectAlgorithm(hash);
+    if (hash === "") {
+      algorithmLabel.textContent = "";
+    } else if (algorithm) {
+      algorithmLabel.textContent = `${algorithm} hash detected`;
+    } else if (hash.length === 32) {
+      algorithmLabel.textContent = "This looks like MD5, which browsers can't compute. Use a SHA-1, SHA-256, SHA-384 or SHA-512 hash.";
+    } else {
+      algorithmLabel.textContent = "Not a recognised hash yet";
+    }
+  });
+
+  computeButton.addEventListener("click", async () => {
+    if (!selectedFile) {
+      showResult("Choose a file first.", "mismatch");
+      return;
+    }
     const expected = expectedHashInput.value.trim().toLowerCase();
-    const algo = detectAlgorithm(expected);
-    if (!algo) return alert("Unable to detect checksum algorithm from expected hash");
+    const algorithm = detectAlgorithm(expected);
+    if (!algorithm) {
+      showResult("Paste a SHA-1, SHA-256, SHA-384 or SHA-512 hash to compare against.", "mismatch");
+      return;
+    }
 
-    const buffer = await selectedFile.arrayBuffer();
-    const hashBuffer = await crypto.subtle.digest(algo, buffer);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    const digest = await crypto.subtle.digest(algorithm, await selectedFile.arrayBuffer());
+    const actual = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    const match = actual === expected;
 
-    const resultDiv = document.getElementById('result');
-    const match = expected === hashHex;
-    resultDiv.innerHTML = `
-        <p><strong>Computed:</strong> ${hashHex}</p>
-        <p class="${match ? 'match' : 'mismatch'}">
-        ${match ? 'Checksum matches!' : 'Checksum does not match.'}
-        </p>
-    `;
-}
+    result.replaceChildren(
+      Object.assign(document.createElement("p"), { textContent: `Computed: ${actual}` }),
+      Object.assign(document.createElement("p"), {
+        className: match ? "match" : "mismatch",
+        textContent: match ? "Checksum matches!" : "Checksum does not match.",
+      })
+    );
+  });
+})();

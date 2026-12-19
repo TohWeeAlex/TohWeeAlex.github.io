@@ -1,180 +1,90 @@
-function darkMode() {
-    // Add Dark classes
-    $(".view-mode-display").text("Dark Mode");
-    // Navbar desktop
-    $("nav.navbar").addClass("dark-mode");
-    $("a.nav-link").addClass("text-light");
-    $("nav ul.dropdown-menu.fade-down").addClass("text-bg-dark");
-    $("nav ul.dropdown-menu.fade-down a.dropdown-item").addClass("text-light");
-    // Navbar mobile
-    $("nav.fixed-top").addClass("bg-dark navbar-dark");
-    $("nav#nav-mobile div.offcanvas").addClass("text-bg-dark");
-    $("nav#nav-mobile button.btn-close").addClass("btn-close-white");
-    $("nav#nav-mobile ul.dropdown-menu").addClass("text-bg-dark");
-    $("nav#nav-mobile ul.dropdown-menu a.dropdown-item").addClass("text-light");
-    // Body elements
-    $("body").addClass("dark-mode");
-    $(".border").addClass("border-light");
-    $(".dropzone").addClass("dark-mode");
-    $("table").addClass("dark-mode");
+// Light/dark mode.
+//
+// Loaded in the <head> of every page, before the page is drawn, so it can
+// mark <html> with the saved mode straight away (styles.scss uses that to
+// paint the right background colour first, instead of flashing the wrong one).
+// Once the page has loaded it adds the mode's classes to the elements below.
+// Imports.js calls initialMode() again after it adds the navbar.
+//
+// The choice is saved in localStorage as "viewMode": "light" or "dark".
+// No saved choice means light mode.
 
-    // Remove light class
-    //Navbar desktop
-    $("nav.navbar").removeClass("light-mode");
-    $("a.nav-link").removeClass("text-dark");
-    // Navbar mobile
-    $("nav.fixed-top").removeClass("bg-body-tertiary");
-    // Body elements
-    $("body").removeClass("light-mode");
-    $(".border").removeClass("border-dark");
-    $(".dropzone").removeClass("light-mode");
-    $("pre").removeClass("light-mode")
-    $("table").removeClass("light-mode");
-    // Change session item value
-    localStorage.setItem("viewMode", "dark");
-    // switch toggle set (the navbar may not be built yet on the first call)
-    $("#view-mode-desktop, #view-mode-mobile").prop("checked", true);
+// [elements, classes they get in dark mode, classes they get in light mode]
+const VIEW_MODE_CLASSES = [
+  ["body", "dark-mode", "light-mode"],
+  ["nav.navbar", "dark-mode", "light-mode"],
+  ["nav.fixed-top", "bg-dark navbar-dark", "bg-body-tertiary"],
+  ["a.nav-link", "text-light", "text-dark"],
+  ["nav .dropdown-menu", "text-bg-dark", ""],
+  ["nav .dropdown-item", "text-light", ""],
+  ["nav .offcanvas", "text-bg-dark", ""],
+  ["nav .btn-close", "btn-close-white", ""],
+  [".border", "border-light", "border-dark"],
+  [".dropzone", "dark-mode", "light-mode"],
+  ["table", "dark-mode", "light-mode"],
+  ["pre", "", "light-mode"],
+];
+
+function savedViewMode() {
+  return localStorage.getItem("viewMode") === "dark" ? "dark" : "light";
+}
+
+function splitClasses(classes) {
+  return classes.split(" ").filter(Boolean);
+}
+
+function applyViewMode(mode) {
+  const dark = mode === "dark";
+  document.documentElement.dataset.viewMode = mode;
+
+  for (const [selector, darkClasses, lightClasses] of VIEW_MODE_CLASSES) {
+    const add = splitClasses(dark ? darkClasses : lightClasses);
+    const remove = splitClasses(dark ? lightClasses : darkClasses);
+    for (const element of document.querySelectorAll(selector)) {
+      element.classList.remove(...remove);
+      element.classList.add(...add);
+    }
+  }
+
+  // The switch and its label, in both navbars (the navbar may not be built yet).
+  for (const label of document.querySelectorAll(".view-mode-display")) {
+    label.textContent = dark ? "Dark Mode" : "Light Mode";
+  }
+  for (const input of document.querySelectorAll("#view-mode-desktop, #view-mode-mobile")) {
+    input.checked = dark;
+  }
+
+  // Art gallery: show the version of the Shylily artwork that matches the mode.
+  document.getElementById("shylily-light")?.toggleAttribute("hidden", dark);
+  document.getElementById("shylily-dark")?.toggleAttribute("hidden", !dark);
+
+  // Landing page: the greeting lights up as a neon sign in dark mode (Neon.css).
+  document.getElementById("intro-primary")?.classList.toggle("neon", dark);
+}
+
+function darkMode() {
+  localStorage.setItem("viewMode", "dark");
+  applyViewMode("dark");
 }
 
 function lightMode() {
-    // Add Light classes
-    $(".view-mode-display").text("Light Mode");
-    // Navbar desktop
-    $("nav.navbar").addClass("light-mode");
-    $("a.nav-link").addClass("text-dark");
-    // Navbar mobile
-    $("nav.fixed-top").addClass("bg-body-tertiary");
-    // Body elements
-    $("body").addClass("light-mode");
-    $(".border").addClass("border-dark");
-    $(".dropzone").addClass("light-mode");
-    $("pre").addClass("light-mode")
-    $("table").addClass("light-mode");
-
-    // Remove Dark classes
-    // Navbar desktop
-    $("nav.navbar").removeClass("dark-mode");
-    $("a.nav-link").removeClass("text-light");
-    $("nav ul.dropdown-menu.fade-down").removeClass("text-bg-dark");
-    $("nav ul.dropdown-menu.fade-down a.dropdown-item").removeClass("text-light");
-    // Navbar mobile
-    $("nav.fixed-top").removeClass("bg-dark navbar-dark");
-    $("nav div.offcanvas").removeClass("text-bg-dark");
-    $("nav button.btn-close").removeClass("btn-close-white");
-    $("nav#nav-mobile ul.dropdown-menu").removeClass("text-bg-dark");
-    $("nav#nav-mobile ul.dropdown-menu a.dropdown-item").removeClass("text-light");
-    // Body elements
-    $("body").removeClass("dark-mode");
-    $(".border").removeClass("border-light");
-    $(".dropzone").removeClass("dark-mode");
-    $("table").removeClass("dark-mode");
-    // Change session item value
-    localStorage.setItem("viewMode", "light");
-    // switch toggle set (the navbar may not be built yet on the first call)
-    $("#view-mode-desktop, #view-mode-mobile").prop("checked", false);
+  localStorage.setItem("viewMode", "light");
+  applyViewMode("light");
 }
 
-function shylilyMode() {
-    switch (localStorage.getItem("viewMode")) {
-        case null:
-            //Light mode ON
-            $("#shylily-light").show();
-            //Dark mode OFF
-            $("#shylily-dark").hide();
-            break;
-        case "light":
-            //Light mode ON
-            $("#shylily-light").show();
-            //Dark mode OFF
-            $("#shylily-dark").hide();
-            break;
-        case "dark":
-            //Dark mode ON
-            $("#shylily-dark").show();
-            //Light mode OFF
-            $("#shylily-light").hide();
-            break;
-    }
-}
-
-function introNeon() {
-    switch (localStorage.getItem("viewMode")) {
-        case null:
-            //Neon mode OFF
-            $("#intro-primary").removeClass("neon");
-            break;
-        case "light":
-            //Neon mode OFF
-            $("#intro-primary").removeClass("neon");
-            break;
-        case "dark":
-            //Neon mode ON
-            $("#intro-primary").addClass("neon");
-            break;
-    }
-}
-
+// Flips between light and dark mode. Called by the navbar switch.
 function viewChange() {
-    // View mode indicator
-    if (($(".view-mode-display").text()) === "Light Mode") {
-        $(".view-mode-display").text("Dark Mode");
-    }
-    else {
-        $(".view-mode-display").text("Light Mode");
-    }
-
-    switch (localStorage.getItem("viewMode")) {
-        case null:
-            darkMode();
-            //console.log("click: dark");
-            break;
-        case "light":
-            darkMode();
-            //console.log("click: dark");
-            break;
-        case "dark":
-            lightMode();
-            //console.log("click: light");
-            break;
-    }
-
-    //Shylily toggle
-    if (($('#shylily-light').length) || ($('#shylily-dark').length)) {
-        shylilyMode();
-    }
-
-    //Intro Neon toggle
-    if (($('#intro-primary').length)) {
-        introNeon();
-    }
+  if (savedViewMode() === "dark") {
+    lightMode();
+  } else {
+    darkMode();
+  }
 }
 
+// Applies the saved mode to everything on the page.
 function initialMode() {
-    switch (localStorage.getItem("viewMode")) {
-        case null:
-            lightMode();
-            $(".view-mode-display").text("Light Mode");
-            //console.log("initial:" + localStorage.getItem("viewMode"));
-            break;
-        case "light":
-            lightMode();
-            $(".view-mode-display").text("Light Mode");
-            //console.log("initial:" + localStorage.getItem("viewMode"));
-            break;
-        case "dark":
-            darkMode();
-            $(".view-mode-display").text("Dark Mode");
-            //console.log("initial:" + localStorage.getItem("viewMode"));
-            break;
-    }
-
-    //Shylily toggle
-    if (($('#shylily-light').length) || ($('#shylily-dark').length)) {
-        shylilyMode();
-    }
-
-    //Intro Neon toggle
-    if (($('#intro-primary').length)) {
-        introNeon();
-    }
+  applyViewMode(savedViewMode());
 }
+
+document.documentElement.dataset.viewMode = savedViewMode();
+document.addEventListener("DOMContentLoaded", initialMode);
