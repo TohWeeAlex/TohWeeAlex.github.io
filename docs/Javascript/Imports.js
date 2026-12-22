@@ -160,6 +160,9 @@ async function getNavBar() {
 // Load the easter eggs (see EasterEggs.js) on every page.
 document.head.append(el("script", { src: siteUrl("Javascript/EasterEggs.js").href }));
 
+// Load the "On this page" sidebar (see PageContents.js) on every page.
+document.head.append(el("script", { src: siteUrl("Javascript/PageContents.js").href }));
+
 // Build the nav once the page has been read. Pages load this script with
 // "defer", so that is normally already the case when it runs.
 function startNavBar() {

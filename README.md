@@ -8,7 +8,7 @@ Source of my portfolio site, published with GitHub Pages from the `docs` folder.
 - `docs/Webpages/NNN_Section/`: every other page, one `.htm` file each.
 - `docs/Elements/nav.json`: the navbar's sections and pages. `Javascript/Imports.js` builds the navbar from it on every page.
 - `docs/Elements/headers.html`: a starting point for a new page, with the shared `<head>`.
-- `docs/Javascript/`: `LightDarkMode.js` (light/dark switch), `Imports.js` (navbar), `EasterEggs.js`, and scripts for single pages.
+- `docs/Javascript/`: `LightDarkMode.js` (light/dark switch), `Imports.js` (navbar), `EasterEggs.js`, `PageContents.js` (the "On this page" sidebar, built from each page's headings; add `data-no-contents` to a heading to leave it out), and scripts for single pages.
 - `docs/Style/styles.scss`: site styles. Prepros compiles it to `styles.css`, so edit the `.scss` file.
 
 ## Adding a page
