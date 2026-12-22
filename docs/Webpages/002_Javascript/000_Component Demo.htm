@@ -25,7 +25,7 @@
         <style>
             .description {
                 font-size: 17px;
-                background-color: hsla(0, 0%, 0%, 0.3);
+                background-color: var(--inset);
                 border-radius: 5px 5px 20px 20px;
                 margin: 0;
                 padding: 20px;
@@ -34,11 +34,11 @@
             /* ---- Checksum verifier ---- */
 
             .match {
-                color: green;
+                color: var(--accent);
             }
 
             .mismatch {
-                color: red;
+                color: var(--danger);
             }
 
             /* ---- Voice to text ---- */
@@ -132,7 +132,7 @@
                     <h1>
                         Checksum Verifier
                     </h1>
-                    <h4>
+                    <h4 data-no-contents>
                         Drop in a file and paste the hash it should have, to check that the file hasn't been changed
                     </h4>
                     <div class="dropzone container-fluid d-flex justify-content-center align-items-center" id="dropzone_checksum" role="button" tabindex="0"><strong>Drop your file here or click to select</strong></div>
@@ -150,7 +150,7 @@
                     <h1>
                         Voice to Text
                     </h1>
-                    <h4>
+                    <h4 data-no-contents>
                         Click the "Voice input" button and accept recording permissions to use the function
                     </h4>
                     <div class="container-fluid d-flex justify-content-center align-items-center p-0 m-0" id="audio-visual-container">

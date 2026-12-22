@@ -1,3 +1,42 @@
+/* Colours for both modes. LightDarkMode.js sets data-view-mode on <html> before
+   the page is drawn. Use these names in every other style instead of writing a
+   colour directly, so a change here reaches the whole site. */
+:root {
+  color-scheme: light;
+  --page: #f7f8f5; /* page background */
+  --surface: #ffffff; /* cards, menus, navbar */
+  --inset: #ebf0e9; /* text boxes, hover, table stripes */
+  --line: #c6d0c5; /* borders */
+  --control: #6d7d70; /* switch outline, input borders, scrollbar */
+  --text: #17211b;
+  --accent: #17663a; /* links, buttons, the current page */
+  --accent-strong: #0f4d2a; /* links and buttons on hover */
+  --on-accent: #ffffff; /* text on an accent background */
+  --code: #f1f4ef; /* code blocks */
+  --input: #8a4500; /* the parts of a command you replace */
+  --danger: #b3261e;
+  --bs-link-color-rgb: 23, 102, 58; /* --accent, for Bootstrap's links */
+  --bs-link-hover-color-rgb: 15, 77, 42; /* --accent-strong */
+}
+
+html[data-view-mode=dark] {
+  color-scheme: dark;
+  --page: #0f1312;
+  --surface: #181f1c;
+  --inset: #222c27;
+  --line: #394840;
+  --control: #7b8f83;
+  --text: #e4ebe6;
+  --accent: #5fdc93;
+  --accent-strong: #8bebb1;
+  --on-accent: #0f1312;
+  --code: #080b0a;
+  --input: #ffc46b;
+  --danger: #ff9a90;
+  --bs-link-color-rgb: 95, 220, 147;
+  --bs-link-hover-color-rgb: 139, 235, 177;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -14,38 +53,26 @@
 
 /* Track */
 ::-webkit-scrollbar-track {
-  -webkit-box-shadow: inset 0 0 5px grey;
-          box-shadow: inset 0 0 5px grey;
+  background: var(--inset);
   border-radius: 10px;
 }
 
 /* Handle */
 ::-webkit-scrollbar-thumb {
-  background: rgba(240, 255, 255, 0.616);
+  background: var(--control);
   border-radius: 10px;
 }
 
 /* Handle on hover */
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(0, 0, 0);
+  background: var(--text);
 }
 
 body {
   padding: 5% 10%;
+  background-color: var(--page);
+  color: var(--text);
   font-family: Verdana, sans-serif;
-}
-
-/* LightDarkMode.js marks <html> with the saved mode before the page is drawn,
-   so the page starts with the right background instead of flashing the other
-   one until the body gets its light-mode or dark-mode class. */
-html[data-view-mode=dark] body:not(.light-mode) {
-  background-color: rgb(29, 35, 58);
-  color: white;
-}
-
-html[data-view-mode=light] body:not(.dark-mode) {
-  background-color: hsl(55, 100%, 97%);
-  color: black;
 }
 
 img {
@@ -57,29 +84,37 @@ pre {
   padding: 10px;
   width: auto;
   border-radius: 10px;
-  background-color: rgb(0, 0, 0);
-  border: 2px solid rgb(255, 255, 255);
+  background-color: var(--code);
+  border: 1px solid var(--line);
   overflow-x: auto;
   /* Wrap long commands instead of scrolling sideways */
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
 
-pre.light-mode {
-  background-color: rgb(255, 255, 255);
-  border: 2px solid rgb(0, 0, 0);
-}
-
 /* The parts of a command you replace with your own values */
 .user-input {
-  color: rgb(0, 187, 0);
+  color: var(--input);
 }
 
 div.description {
-  background-color: hsla(0, 0%, 0%, 0.3);
+  background-color: var(--inset);
   border-radius: 20px;
   padding: 20px;
   margin-bottom: 1em;
+}
+
+/* Boxes inside boxes take turns, so each one stands out from its parent. */
+.description div.description {
+  background-color: var(--surface);
+}
+
+.description .description div.description {
+  background-color: var(--inset);
+}
+
+.description .description .description div.description {
+  background-color: var(--surface);
 }
 
 .description > .list {
@@ -99,7 +134,7 @@ div.description {
 }
 
 #footer {
-  background-color: hsla(0, 0%, 0%, 0.301);
+  background-color: var(--inset);
   position: absolute;
   width: 100vw;
   margin-top: 70px;
@@ -110,33 +145,72 @@ div.description {
   z-index: -100;
 }
 
-.light-mode {
-  background-color: hsl(55, 100%, 97%);
-  color: black;
-}
-
-.dark-mode {
-  background-color: rgb(29, 35, 58);
-  color: white;
-}
-
 .component-container {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 30px;
-  -webkit-box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
-          box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
   margin: 30px;
 }
 
-.light-mode .component-container {
-  background-color: hsl(0, 0%, 100%);
+.border {
+  border-color: var(--line) !important;
 }
 
-.dark-mode .component-container {
-  background-color: rgb(65, 73, 104);
+.btn-primary {
+  --bs-btn-color: var(--on-accent);
+  --bs-btn-bg: var(--accent);
+  --bs-btn-border-color: var(--accent);
+  --bs-btn-hover-color: var(--on-accent);
+  --bs-btn-hover-bg: var(--accent-strong);
+  --bs-btn-hover-border-color: var(--accent-strong);
+  --bs-btn-active-color: var(--on-accent);
+  --bs-btn-active-bg: var(--accent-strong);
+  --bs-btn-active-border-color: var(--accent-strong);
+  --bs-btn-disabled-color: var(--on-accent);
+  --bs-btn-disabled-bg: var(--accent);
+  --bs-btn-disabled-border-color: var(--accent);
+}
+
+.form-control,
+.form-control:focus {
+  background-color: var(--code);
+  border-color: var(--control);
+  color: var(--text);
+}
+
+.form-control::-webkit-input-placeholder {
+  color: var(--text);
+  opacity: 0.75;
+}
+
+.form-control:-ms-input-placeholder {
+  color: var(--text);
+  opacity: 0.75;
+}
+
+.form-control::-ms-input-placeholder {
+  color: var(--text);
+  opacity: 0.75;
+}
+
+.form-control::placeholder {
+  color: var(--text);
+  opacity: 0.75;
+}
+
+.form-check-input {
+  border-color: var(--control);
+}
+
+.form-check-input:checked {
+  background-color: var(--accent);
+  border-color: var(--accent);
 }
 
 .dropzone {
-  border: 2px dashed #ccc;
+  background: -moz-repeating-linear-gradient(135deg, var(--surface), var(--surface) 10px, var(--inset) 10px, var(--inset) 25px);
+  background: repeating-linear-gradient(-45deg, var(--surface), var(--surface) 10px, var(--inset) 10px, var(--inset) 25px);
+  border: 2px dashed var(--control);
   border-radius: 10px;
   margin-top: 3%;
   margin-bottom: 3%;
@@ -145,42 +219,41 @@ div.description {
   cursor: pointer;
 }
 
-.light-mode .dropzone {
-  background: repeating-linear-gradient(-45deg, hsl(0, 0%, 100%), hsl(0, 0%, 100%) 10px, hsl(55, 100%, 97%) 10px, hsl(55, 100%, 97%) 25px);
+table > tbody > tr:nth-child(odd) {
+  background-color: var(--surface);
 }
 
-.dark-mode .dropzone {
-  background: repeating-linear-gradient(-45deg, rgb(65, 73, 104), rgb(65, 73, 104) 10px, rgb(29, 35, 58) 10px, rgb(29, 35, 58) 25px);
+table > tbody > tr:nth-child(even) {
+  background-color: var(--inset);
 }
 
-table.dark-mode > tbody > tr:nth-child(even) {
-  background-color: rgb(65, 73, 104) !important;
+nav.navbar {
+  background: var(--surface) !important;
+  border: 1px solid var(--line);
+  color: var(--text);
 }
 
-table.dark-mode > tbody > tr:nth-child(odd) {
-  background-color: rgb(44, 53, 87) !important;
+nav .dropdown-menu,
+nav .offcanvas {
+  background-color: var(--surface) !important;
+  border-color: var(--line);
+  color: var(--text) !important;
 }
 
-table.light-mode > tbody > tr:nth-child(even) {
-  background-color: hsl(0, 0%, 100%) !important;
+nav .nav-link,
+nav .dropdown-item {
+  color: var(--text) !important;
 }
 
-table.light-mode > tbody > tr:nth-child(odd) {
-  background-color: hsl(56, 100%, 97%) !important;
+nav .nav-link:hover,
+nav .nav-link[aria-current],
+nav .dropdown-item[aria-current] {
+  color: var(--accent) !important;
 }
 
-nav.light-mode {
-  background-image: -webkit-gradient(linear, left top, left bottom, from(#cfcfcf), color-stop(#ffffff), to(#cfcfcf));
-  background-image: linear-gradient(#cfcfcf, #ffffff, #cfcfcf);
-  color: black;
-  border: 1px solid rgb(105, 105, 105);
-}
-
-nav.dark-mode {
-  background-image: -webkit-gradient(linear, left top, left bottom, from(rgb(52, 60, 94)), color-stop(rgb(89, 99, 148)), to(rgb(52, 60, 94)));
-  background-image: linear-gradient(rgb(52, 60, 94), rgb(89, 99, 148), rgb(52, 60, 94));
-  color: white;
-  border: 1px solid rgb(230, 230, 230);
+nav .dropdown-item:hover,
+nav .dropdown-item:focus {
+  background-color: var(--inset);
 }
 
 /* ============ desktop view NavBar ============ */
@@ -190,6 +263,7 @@ nav.dark-mode {
   opacity: 0;
   visibility: hidden;
   -webkit-transition: 0.3s;
+  -moz-transition: 0.3s;
   transition: 0.3s;
   margin-top: 0;
 }
@@ -197,27 +271,23 @@ nav.dark-mode {
 .navbar#nav-desktop .dropdown-menu.fade-down {
   top: 80%;
   -webkit-transform: rotateX(-75deg);
+     -moz-transform: rotateX(-75deg);
           transform: rotateX(-75deg);
   -webkit-transform-origin: 0% 0%;
+     -moz-transform-origin: 0% 0%;
           transform-origin: 0% 0%;
 }
 
 .navbar#nav-desktop .nav-item:hover .dropdown-menu {
   -webkit-transition: 0.3s;
+  -moz-transition: 0.3s;
   transition: 0.3s;
   opacity: 1;
   visibility: visible;
   top: 100%;
   -webkit-transform: rotateX(0deg);
+     -moz-transform: rotateX(0deg);
           transform: rotateX(0deg);
-}
-
-.navbar#nav-desktop .nav-item:hover .dropdown-menu a.dropdown-item:hover {
-  background-color: hsla(0, 0%, 0%, 0.2);
-}
-
-.navbar#nav-desktop .nav-item:hover .dropdown-menu a.dropdown-item.text-light:hover {
-  background-color: hsla(0, 0%, 100%, 0.2);
 }
 
 /* ============ mobile view NavBar ============ */

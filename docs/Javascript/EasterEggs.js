@@ -23,7 +23,7 @@ document.head.append(el("link", { rel: "stylesheet", href: siteUrl("Style/Easter
 
 console.log(
   "%cHey there, curious one.",
-  "font: bold 16px Verdana, sans-serif; color: white; background: rgb(29, 35, 58); padding: 6px 12px; border-radius: 6px;"
+  "font: bold 16px Verdana, sans-serif; color: #5fdc93; background: #0f1312; padding: 6px 12px; border-radius: 6px;"
 );
 console.log(
   "There are two easter eggs on this site. A head start on the first: good recon starts where the web crawlers look."

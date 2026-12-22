@@ -1,0 +1,208 @@
+/* "On this page" sidebar (see Javascript/PageContents.js).
+   Its colours come from the site's light and dark palettes in styles.scss. */
+
+#page-contents {
+  --contents-bg: var(--surface);
+  --contents-text: var(--text);
+  --contents-border: var(--line);
+  --contents-hover: var(--inset);
+  --contents-current: var(--accent);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--contents-border);
+  border-radius: 20px;
+  background-color: var(--contents-bg);
+  color: var(--contents-text);
+  font-family: "Titillium Web", sans-serif;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+/* ============ the open/close button ============ */
+
+#page-contents button {
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+#page-contents .contents-toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  font-weight: bold;
+  text-align: left;
+}
+
+#page-contents button:hover,
+#page-contents a:hover {
+  background-color: var(--contents-hover);
+}
+
+#page-contents button:focus-visible,
+#page-contents a:focus-visible {
+  outline: 2px solid var(--contents-current);
+  outline-offset: -2px;
+}
+
+/* A small list icon drawn with three lines */
+.contents-icon {
+  flex: none;
+  width: 16px;
+  height: 12px;
+  border-top: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+}
+
+/* ============ the list ============ */
+
+#page-contents-nav {
+  min-height: 0;
+  padding: 0 8px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body:not(.contents-open) #page-contents-nav {
+  display: none;
+}
+
+#page-contents ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#page-contents a {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border-left: 3px solid transparent;
+  border-radius: 0 8px 8px 0;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+#page-contents a[aria-current] {
+  border-left-color: var(--contents-current);
+  color: var(--contents-current);
+  background-color: var(--contents-hover);
+}
+
+.contents-group.current > .contents-row > a {
+  font-weight: bold;
+}
+
+.contents-row {
+  display: flex;
+}
+
+.contents-group > ul {
+  display: none;
+}
+
+.contents-group.open > ul {
+  display: block;
+}
+
+#page-contents .contents-group > ul {
+  margin: 0 0 4px 12px;
+  font-size: 14px;
+}
+
+/* Arrow that shows or hides a section's subheadings */
+.contents-expand {
+  flex: none;
+  width: 30px;
+  border-radius: 8px;
+}
+
+.contents-expand::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.contents-group.open .contents-expand::before {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+/* ============ wide screens: beside the content ============ */
+
+@media (min-width: 1200px) {
+  #page-contents {
+    position: sticky;
+    top: 16px;
+    z-index: 10;
+    float: left;
+    /* Sits in the page's left margin, which is 10% of the window. */
+    margin: 24px 0 0 calc(16px - 10vw);
+    max-height: calc(100vh - 32px);
+  }
+
+  /* Folded away: only the icon is left, and the content gets its width back. */
+  body:not(.contents-open) .contents-title {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  /* Open: make room by widening the left margin. The navbar stays put. */
+  body.has-contents.contents-open {
+    padding-left: max(10%, 280px);
+  }
+
+  .contents-open #NavBar {
+    margin-left: min(0px, 10vw - 280px);
+  }
+
+  .contents-open #page-contents {
+    width: 248px;
+    margin-left: calc(16px - max(10vw, 280px));
+  }
+}
+
+/* ============ smaller screens: floating button and panel ============ */
+
+@media (max-width: 1199.98px) {
+  #page-contents {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 1020;
+    flex-direction: column-reverse;
+    max-width: calc(100vw - 32px);
+    max-height: 70vh;
+    box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+  }
+
+  .contents-open #page-contents {
+    width: 320px;
+  }
+
+  #page-contents-nav {
+    padding-top: 10px;
+  }
+}
+
+/* Keep headings clear of the fixed mobile navbar when jumping to them. */
+@media (max-width: 767.98px) {
+  html {
+    scroll-padding-top: 64px;
+  }
+}
+
+@media print {
+  #page-contents {
+    display: none;
+  }
+}

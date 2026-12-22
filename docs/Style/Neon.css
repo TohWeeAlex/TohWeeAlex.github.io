@@ -24,7 +24,7 @@
 }
 
 #intro-primary.neon {
-  --neon-hue: 190;
+  --neon-hue: 140;
   /* The outer halo drifts a little towards blue, as real neon glow does. */
   --neon-halo-hue: calc(var(--neon-hue) + 15);
   /* Keeps the wall light behind the text but in front of the page. */
