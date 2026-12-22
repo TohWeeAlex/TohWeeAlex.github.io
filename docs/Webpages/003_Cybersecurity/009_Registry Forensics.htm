@@ -26,15 +26,6 @@
             <p class="m-0 p-4 pb-0">
                 My notes on reading the Windows registry from a disk image, offline, after the machine is already imaged (dead-box work). The registry isn't one file: it's several hive files that Windows assembles into the tree you see in regedit, and offline I open those files directly in Eric Zimmerman's Registry Explorer. These notes cover which file is which, collecting them with KAPE, loading and replaying them, pulling local accounts and their RIDs out of the SAM hive, and hunting logon and logoff script persistence. The event-log side of the same images is on my <a href="007_Windows%20Log%20Analysis.htm#evtx-analysis">Windows Log Analysis</a> page, and I lean on it here to corroborate what the registry shows.
             </p>
-            <p class="m-0 px-4 pt-2">
-                Jump to:
-                <a href="#hives">The registry is several files</a> |
-                <a href="#kape">Collecting the hives with KAPE</a> |
-                <a href="#registry-explorer">Opening them in Registry Explorer</a> |
-                <a href="#sam">Local accounts in the SAM hive</a> |
-                <a href="#logon-scripts">Logon and logoff script persistence</a> |
-                <a href="#tools">Tools and sources</a>
-            </p>
         </div>
 
         <div class="content" id="contentContainer">
