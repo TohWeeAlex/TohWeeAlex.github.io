@@ -36,7 +36,7 @@
                         <h2>Secure Boot with sbctl</h2>
                         <div class="description">
                             <p class="m-0">
-                                To boot CachyOS with Secure Boot on, you create your own Secure Boot keys, enroll them in the firmware and sign the boot files with sbctl. These are the steps for GRUB, which is what I use. Limine, systemd-boot and rEFInd sign things differently, so follow the wiki for those.
+                                To boot CachyOS with Secure Boot on, you create your own Secure Boot keys, enroll them in the firmware and sign the boot files with <code>sbctl</code>. These are the steps for GRUB, which is what I use. Limine, systemd-boot and rEFInd sign things differently, so follow the wiki for those.
                             </p>
                         </div>
                         <h5>1. GRUB only: reinstall GRUB for Secure Boot</h5>
@@ -54,10 +54,10 @@
 #sudo sbctl status</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>The first status should show Setup Mode: Enabled. If not, go back to step 2</li>
-                                <li>--microsoft -- also enrolls Microsoft's keys. Keep it if you dual boot Windows, and because some hardware, such as many graphics cards, has firmware signed by Microsoft</li>
-                                <li>--firmware-builtin -- keeps the manufacturer's keys that came with your firmware</li>
-                                <li>The second status should show Setup Mode: Disabled</li>
+                                <li>The first status should show <code>Setup Mode: Enabled</code>. If not, go back to step 2</li>
+                                <li><code>--microsoft</code> -- also enrolls Microsoft's keys. Keep it if you dual boot Windows, and because some hardware, such as many graphics cards, has firmware signed by Microsoft</li>
+                                <li><code>--firmware-builtin</code> -- keeps the manufacturer's keys that came with your firmware</li>
+                                <li>The second status should show <code>Setup Mode: Disabled</code></li>
                             </ul>
                         </div>
                         <h5>4. Sign the boot files</h5>
@@ -66,20 +66,20 @@
 #sudo sbctl verify</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>sbctl verify -- lists the boot files and whether each one is signed</li>
-                                <li>sbctl-batch-sign -- a CachyOS script that signs every unsigned file in that list</li>
-                                <li>Run verify again to check that everything is signed</li>
+                                <li><code>sbctl verify</code> -- lists the boot files and whether each one is signed</li>
+                                <li><code>sbctl-batch-sign</code> -- a CachyOS script that signs every unsigned file in that list</li>
+                                <li>Run <code>verify</code> again to check that everything is signed</li>
                             </ul>
                         </div>
                         <h5>5. Turn Secure Boot on</h5>
                         <div class="description">
-                            <p class="m-0">Reboot into the firmware settings and enable Secure Boot. Back in CachyOS, sudo sbctl status should show Secure Boot: Enabled.</p>
+                            <p class="m-0">Reboot into the firmware settings and enable Secure Boot. Back in CachyOS, <code>sudo sbctl status</code> should show <code>Secure Boot: Enabled</code>.</p>
                         </div>
                         <p>Link to Documentation: <a href="https://wiki.cachyos.org/configuration/secure_boot_setup/">https://wiki.cachyos.org/configuration/secure_boot_setup/</a></p>
 
                         <h2>Change the default shell</h2>
                         <div class="description">
-                            <p class="m-0">CachyOS uses fish as the default shell. To switch your user back to bash:</p>
+                            <p class="m-0">CachyOS uses <code>fish</code> as the default shell. To switch your user back to <code>bash</code>:</p>
                         </div>
                         <pre class="light-mode">#chsh -s /usr/bin/bash</pre>
                         <div class="description">
@@ -90,7 +90,7 @@
                         <h2>Install VS Code</h2>
                         <pre class="light-mode">#paru -S visual-studio-code-bin</pre>
                         <div class="description">
-                            <p class="m-0">This AUR package is Microsoft's own build, with Microsoft's extension marketplace. The code package in the official repos is the open source build (Code - OSS), which uses the Open VSX marketplace instead, so some extensions are missing.</p>
+                            <p class="m-0">This AUR package is Microsoft's own build, with Microsoft's extension marketplace. The <code>code</code> package in the official repos is the open source build (Code - OSS), which uses the Open VSX marketplace instead, so some extensions are missing.</p>
                         </div>
                         <p>Link to Documentation: <a href="https://aur.archlinux.org/packages/visual-studio-code-bin">https://aur.archlinux.org/packages/visual-studio-code-bin</a></p>
                         <p>Discussion: <a href="https://discuss.cachyos.org/t/has-anyone-installed-visual-studio-code/4053">https://discuss.cachyos.org/t/has-anyone-installed-visual-studio-code/4053</a></p>
@@ -101,9 +101,9 @@
 #sudo usermod -aG nordvpn $USER</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>nordvpn-bin -- the NordVPN service and the nordvpn command</li>
-                                <li>usermod -aG nordvpn -- lets your user control the service. Log out and back in (or reboot), then run nordvpn login</li>
-                                <li>For the graphical app, also install nordvpn-gui from the AUR</li>
+                                <li><code>nordvpn-bin</code> -- the NordVPN service and the <code>nordvpn</code> command</li>
+                                <li><code>usermod -aG nordvpn</code> -- lets your user control the service. Log out and back in (or reboot), then run <code>nordvpn login</code></li>
+                                <li>For the graphical app, also install <code>nordvpn-gui</code> from the AUR</li>
                             </ul>
                         </div>
                         <p>Link to Documentation: <a href="https://aur.archlinux.org/packages/nordvpn-bin">https://aur.archlinux.org/packages/nordvpn-bin</a></p>
@@ -114,8 +114,8 @@
 #sudo tailscale up</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>enable --now -- starts the service now and at every boot</li>
-                                <li>tailscale up -- prints a link to sign in and add this machine to your tailnet</li>
+                                <li><code>enable --now</code> -- starts the service now and at every boot</li>
+                                <li><code>tailscale up</code> -- prints a link to sign in and add this machine to your tailnet</li>
                             </ul>
                         </div>
                         <p>Link to Documentation: <a href="https://tailscale.com/kb/1031/install-linux">https://tailscale.com/kb/1031/install-linux</a></p>
@@ -127,8 +127,8 @@
 #powerprofilesctl set power-saver</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>list -- shows the profiles your hardware supports and marks the active one with *</li>
-                                <li>sudo usually isn't needed for the user signed in at the machine</li>
+                                <li><code>list</code> -- shows the profiles your hardware supports and marks the active one with <code>*</code></li>
+                                <li><code>sudo</code> usually isn't needed for the user signed in at the machine</li>
                                 <li>The power applet in KDE Plasma's system tray switches the same profiles</li>
                             </ul>
                         </div>
@@ -146,8 +146,8 @@
 #sudo ufw allow [port]/tcp</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>status verbose -- whether it's on, the default policies and every rule</li>
-                                <li>allow [port]/tcp -- opens a port, for example 22/tcp for SSH</li>
+                                <li><code>status verbose</code> -- whether it's on, the default policies and every rule</li>
+                                <li><code>allow [port]/tcp</code> -- opens a port, for example <code>22/tcp</code> for SSH</li>
                             </ul>
                         </div>
                         <p>Link to Documentation: <a href="https://wiki.archlinux.org/title/Uncomplicated_Firewall">https://wiki.archlinux.org/title/Uncomplicated_Firewall</a></p>
@@ -163,7 +163,7 @@
                             <p>Steam compiles each game's shaders before you play. Letting it use more CPU threads speeds this up a lot.</p>
                             <ol class="m-0">
                                 <li>Exit Steam</li>
-                                <li>Create a file called steam_dev.cfg in your Steam folder (list below). Press Ctrl + H in the file manager to see hidden folders</li>
+                                <li>Create a file called <code>steam_dev.cfg</code> in your Steam folder (list below). Press Ctrl + H in the file manager to see hidden folders</li>
                                 <li>Add the line below, with the number of CPU threads you want it to use. On an i9-13900K that's up to 32</li>
                                 <li>Start Steam again</li>
                             </ol>
@@ -171,9 +171,9 @@
                         <pre class="light-mode">unShaderBackgroundProcessingThreads 8</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>Native Steam -- ~/.local/share/Steam/ (also reachable as ~/.steam/steam/)</li>
-                                <li>Debian and Ubuntu's steam package -- ~/.steam/debian-installation/</li>
-                                <li>Flatpak -- ~/.var/app/com.valvesoftware.Steam/data/Steam/</li>
+                                <li>Native Steam -- <code>~/.local/share/Steam/</code> (also reachable as <code>~/.steam/steam/</code>)</li>
+                                <li>Debian and Ubuntu's <code>steam</code> package -- <code>~/.steam/debian-installation/</code></li>
+                                <li>Flatpak -- <code>~/.var/app/com.valvesoftware.Steam/data/Steam/</code></li>
                             </ul>
                         </div>
                         <h5>Or create it in one line, using every thread</h5>
@@ -189,11 +189,11 @@
                     <div class="m-0 p-4">
                         <h2>"The following packages have been kept back"</h2>
                         <div class="description">
-                            <p>apt upgrade is cautious: it won't install new packages or remove old ones to finish an upgrade. When an update needs that, apt holds it back. The usual reasons:</p>
+                            <p><code>apt upgrade</code> is cautious: it won't install new packages or remove old ones to finish an upgrade. When an update needs that, <code>apt</code> holds it back. The usual reasons:</p>
                             <ul class="list">
                                 <li>The new version needs a new dependency, or needs one removed</li>
                                 <li>Phased updates -- Ubuntu rolls some updates out to a growing share of machines over a few days. These clear up on their own, so just wait</li>
-                                <li>A manual hold -- someone pinned the package with apt-mark hold</li>
+                                <li>A manual hold -- someone pinned the package with <code>apt-mark hold</code></li>
                             </ul>
                         </div>
                         <pre class="light-mode">#apt-mark showhold
@@ -201,9 +201,9 @@
 #sudo apt full-upgrade</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>apt-mark showhold -- lists held packages. Release one with sudo apt-mark unhold [package]</li>
-                                <li>apt install [package] -- upgrades just that package and lets apt pull in the new dependencies</li>
-                                <li>apt full-upgrade -- lets apt add and remove packages to finish the whole upgrade. Read the list of removals before you say yes</li>
+                                <li><code>apt-mark showhold</code> -- lists held packages. Release one with <code>sudo apt-mark unhold [package]</code></li>
+                                <li><code>apt install [package]</code> -- upgrades just that package and lets <code>apt</code> pull in the new dependencies</li>
+                                <li><code>apt full-upgrade</code> -- lets <code>apt</code> add and remove packages to finish the whole upgrade. Read the list of removals before you say yes</li>
                             </ul>
                         </div>
                         <p>Discussion: <a href="https://askubuntu.com/questions/601/the-following-packages-have-been-kept-back-why-and-how-do-i-solve-it">https://askubuntu.com/questions/601/the-following-packages-have-been-kept-back-why-and-how-do-i-solve-it</a></p>
@@ -217,7 +217,7 @@
                         <h2>Hack The Box VPN connects but the internet stops working</h2>
                         <div class="description">
                             <p class="m-0">
-                                When you import the HTB .ovpn file into NetworkManager, it makes the VPN the default route. All your traffic then tries to go through HTB's lab network, which has no internet access. Tell NetworkManager to use the VPN only for the lab network:
+                                When you import the HTB <code>.ovpn</code> file into NetworkManager, it makes the VPN the default route. All your traffic then tries to go through HTB's lab network, which has no internet access. Tell NetworkManager to use the VPN only for the lab network:
                             </p>
                         </div>
                         <pre class="light-mode">#nmcli connection modify "[HTB VPN name]" ipv4.never-default yes ipv6.never-default yes</pre>
@@ -236,15 +236,15 @@
 
                         <h2>NordVPN login doesn't finish</h2>
                         <div class="description">
-                            <p class="m-0">nordvpn login opens a browser to sign in, but on some setups the browser can't hand the result back to the app. You can pass it over by hand:</p>
+                            <p class="m-0"><code>nordvpn login</code> opens a browser to sign in, but on some setups the browser can't hand the result back to the app. You can pass it over by hand:</p>
                         </div>
                         <pre class="light-mode">#nordvpn login
 #nordvpn login --callback "[nordvpn:// link you copied]"</pre>
                         <div class="description">
                             <ol class="m-0">
-                                <li>Run nordvpn login and sign in in the browser</li>
-                                <li>When the browser asks to open the NordVPN app, copy the link behind that button instead. It starts with nordvpn://</li>
-                                <li>Pass it to nordvpn login --callback, in quotes</li>
+                                <li>Run <code>nordvpn login</code> and sign in in the browser</li>
+                                <li>When the browser asks to open the NordVPN app, copy the link behind that button instead. It starts with <code>nordvpn://</code></li>
+                                <li>Pass it to <code>nordvpn login --callback</code>, in quotes</li>
                             </ol>
                         </div>
                         <p>Discussion: <a href="https://askubuntu.com/questions/1384955/cannot-log-into-nord-vpn">https://askubuntu.com/questions/1384955/cannot-log-into-nord-vpn</a></p>
@@ -265,8 +265,8 @@
 #sudo reboot -f</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>If the upgrade installed a new kernel, reboot before installing the headers, so uname -r matches the new kernel</li>
-                                <li>The other way is VirtualBox's own installer: Devices > Insert Guest Additions CD image, then run VBoxLinuxAdditions.run from the CD as root</li>
+                                <li>If the upgrade installed a new kernel, reboot before installing the headers, so <code>uname -r</code> matches the new kernel</li>
+                                <li>The other way is VirtualBox's own installer: Devices > Insert Guest Additions CD image, then run <code>VBoxLinuxAdditions.run</code> from the CD as root</li>
                             </ul>
                         </div>
                         <p>Link to Documentation: <a href="https://www.kali.org/docs/virtualization/install-virtualbox-guest-additions/">https://www.kali.org/docs/virtualization/install-virtualbox-guest-additions/</a></p>
@@ -280,7 +280,7 @@
                         </div>
                         <h5>2. Share a folder from the host</h5>
                         <div class="description">
-                            <p class="m-0">In VMware Workstation: VM > Settings > Options > Shared Folders, choose Always enabled, then Add the folder. These examples call it shared.</p>
+                            <p class="m-0">In VMware Workstation: VM > Settings > Options > Shared Folders, choose Always enabled, then Add the folder. These examples call it <code>shared</code>.</p>
                         </div>
                         <h5>3. Mount it in the guest</h5>
                         <pre class="light-mode">#vmware-hgfsclient
@@ -288,20 +288,20 @@
 #sudo vmhgfs-fuse .host:/shared /mnt/hgfs/shared -o allow_other -o uid=1000 -o gid=1000</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>vmware-hgfsclient -- lists the folders the host is sharing. If yours isn't there, check step 2</li>
-                                <li>allow_other -- lets users other than root open the files</li>
-                                <li>uid=1000, gid=1000 -- makes your user own the files. 1000 is usually the first user; check yours with id -u and id -g</li>
+                                <li><code>vmware-hgfsclient</code> -- lists the folders the host is sharing. If yours isn't there, check step 2</li>
+                                <li><code>allow_other</code> -- lets users other than root open the files</li>
+                                <li><code>uid=1000</code>, <code>gid=1000</code> -- makes your user own the files. <code>1000</code> is usually the first user; check yours with <code>id -u</code> and <code>id -g</code></li>
                             </ul>
                         </div>
                         <h5>4. Mount it at every boot</h5>
                         <div class="description">
-                            <p class="m-0">The mount above lasts until the VM restarts. To make it permanent, add this line to /etc/fstab (sudo nano /etc/fstab):</p>
+                            <p class="m-0">The mount above lasts until the VM restarts. To make it permanent, add this line to <code>/etc/fstab</code> (<code>sudo nano /etc/fstab</code>):</p>
                         </div>
                         <pre class="light-mode">.host:/shared /mnt/hgfs/shared fuse.vmhgfs-fuse defaults,allow_other,uid=1000,gid=1000,nofail 0 0</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>nofail -- lets the VM keep booting if the share isn't available</li>
-                                <li>Test it with sudo mount -a before you reboot. A mistake in fstab can stop the VM from booting normally</li>
+                                <li><code>nofail</code> -- lets the VM keep booting if the share isn't available</li>
+                                <li>Test it with <code>sudo mount -a</code> before you reboot. A mistake in <code>fstab</code> can stop the VM from booting normally</li>
                             </ul>
                         </div>
                         <p>Link to Documentation: <a href="https://www.kali.org/docs/virtualization/install-vmware-guest-tools/">https://www.kali.org/docs/virtualization/install-vmware-guest-tools/</a></p>

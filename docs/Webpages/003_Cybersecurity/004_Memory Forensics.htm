@@ -36,11 +36,11 @@
                         <h2>Sudo configuration</h2>
                         <div class="description">
                             <p>
-                                Only root can edit these files, so if they show up in an attacker's commands or their permissions change, the attacker already has root. Changing them is a common way to keep that access, for example by giving a backdoor account passwordless sudo.
+                                Only root can edit these files, so if they show up in an attacker's commands or their permissions change, the attacker already has root. Changing them is a common way to keep that access, for example by giving a backdoor account passwordless <code>sudo</code>.
                             </p>
                             <ul class="list">
-                                <li>/etc/sudoers -- the main sudo policy</li>
-                                <li>/etc/sudoers.d/ -- extra policy files that sudo also reads</li>
+                                <li><code>/etc/sudoers</code> -- the main <code>sudo</code> policy</li>
+                                <li><code>/etc/sudoers.d/</code> -- extra policy files that <code>sudo</code> also reads</li>
                             </ul>
                         </div>
                         <h5>Checking them on a live system</h5>
@@ -49,9 +49,9 @@
 #sudo grep -r "NOPASSWD" /etc/sudoers /etc/sudoers.d/</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>ls --time-style=full-iso -- shows exact modification times to line up with the attack timeline</li>
-                                <li>visudo -c -- checks the syntax of every sudoers file and lists the files it read</li>
-                                <li>grep NOPASSWD -- finds rules that let a user run sudo without a password</li>
+                                <li><code>ls --time-style=full-iso</code> -- shows exact modification times to line up with the attack timeline</li>
+                                <li><code>visudo -c</code> -- checks the syntax of every <code>sudoers</code> file and lists the files it read</li>
+                                <li><code>grep NOPASSWD</code> -- finds rules that let a user run <code>sudo</code> without a password</li>
                             </ul>
                         </div>
                         <p>Link to Documentation: <a href="https://www.sudo.ws/docs/man/sudoers.man/">https://www.sudo.ws/docs/man/sudoers.man/</a></p>
@@ -65,14 +65,14 @@
                         <h2>Before you start</h2>
                         <div class="description">
                             <p>
-                                Volatility 3 needs a symbol table (an ISF .json file) that matches the exact kernel the dump came from. Find the kernel version with the banners plugin, then download or build the matching symbol table with dwarf2json and put it in volatility3/symbols/linux/ (or point to it with -s).
+                                Volatility 3 needs a symbol table (an ISF <code>.json</code> file) that matches the exact kernel the dump came from. Find the kernel version with the <code>banners</code> plugin, then download or build the matching symbol table with <code>dwarf2json</code> and put it in <code>volatility3/symbols/linux/</code> (or point to it with <code>-s</code>).
                             </p>
                         </div>
                         <h5>Volatility 3 Syntax</h5>
                         <pre class="light-mode">#vol -f [memory dump] [plugin] [plugin options]
 #python3 vol.py -f [memory dump] [plugin] [plugin options]</pre>
                         <div class="description">
-                            <p>Use vol if Volatility 3 was installed with pip, or python3 vol.py when running it from the source folder.</p>
+                            <p>Use <code>vol</code> if Volatility 3 was installed with <code>pip</code>, or <code>python3 vol.py</code> when running it from the source folder.</p>
                         </div>
                         <h2>General OS recon</h2>
                         <h5>Identify the kernel</h5>
@@ -83,20 +83,20 @@
                         <h5>Kernel build information</h5>
                         <pre class="light-mode">#vol -f [memory dump] linux.vmcoreinfo.VMCoreInfo</pre>
                         <div class="description">
-                            <p>Lists the kernel's VMCOREINFO table, which includes the OS release and the unique BUILD-ID of the kernel binary. Handy for confirming you have the right symbols, especially for virtual machine dumps.</p>
+                            <p>Lists the kernel's <code>VMCOREINFO</code> table, which includes the OS release and the unique <code>BUILD-ID</code> of the kernel binary. Handy for confirming you have the right symbols, especially for virtual machine dumps.</p>
                         </div>
                         <h5>Bash command history</h5>
                         <pre class="light-mode">#vol -f [memory dump] linux.bash.Bash</pre>
                         <div class="description">
-                            <p>Recovers commands typed into bash from the memory of running bash processes, even if the attacker cleared or never saved .bash_history.</p>
+                            <p>Recovers commands typed into <code>bash</code> from the memory of running <code>bash</code> processes, even if the attacker cleared or never saved <code>.bash_history</code>.</p>
                         </div>
                         <h5>Other plugins worth running early</h5>
                         <div class="description">
                             <ul class="list">
-                                <li>linux.pslist.PsList -- running processes</li>
-                                <li>linux.pstree.PsTree -- processes as a parent/child tree, to spot odd parents</li>
-                                <li>linux.sockstat.Sockstat -- network connections and the processes that own them</li>
-                                <li>linux.lsof.Lsof -- files each process has open</li>
+                                <li><code>linux.pslist.PsList</code> -- running processes</li>
+                                <li><code>linux.pstree.PsTree</code> -- processes as a parent/child tree, to spot odd parents</li>
+                                <li><code>linux.sockstat.Sockstat</code> -- network connections and the processes that own them</li>
+                                <li><code>linux.lsof.Lsof</code> -- files each process has open</li>
                             </ul>
                         </div>
                         <p>Link to Documentation: <a href="https://volatility3.readthedocs.io/en/latest/">https://volatility3.readthedocs.io/en/latest/</a></p>
@@ -113,7 +113,7 @@
                                 Linux keeps its IPsec security associations (SAs), including the encryption and authentication keys, in the kernel's XFRM state. If you have a memory dump from one end of the tunnel, you can pull the keys out and decrypt the captured traffic.
                             </p>
                             <p>
-                                This needs the community XFRM-Inspector plugin, which is not part of Volatility 3 itself, so load it with -p.
+                                This needs the community XFRM-Inspector plugin, which is not part of Volatility 3 itself, so load it with <code>-p</code>.
                             </p>
                         </div>
                         <pre class="light-mode">#vol -p [plugin folder] -f [memory dump] linux.xfrm.XfrmState
@@ -121,7 +121,7 @@
                         <div class="description">
                             <ul class="list">
                                 <li>The first command lists each SA with its SPI, source and destination, algorithms and keys</li>
-                                <li>--wireshark -- prints the SAs in a format ready to copy into Wireshark</li>
+                                <li><code>--wireshark</code> -- prints the SAs in a format ready to copy into Wireshark</li>
                             </ul>
                         </div>
                         <p>Link to Documentation: <a href="https://github.com/monkeywave/XFRM-Inspector">https://github.com/monkeywave/XFRM-Inspector</a></p>
@@ -133,7 +133,7 @@
                         <div class="description">
                             <ul class="list">
                                 <li>Fill in the source and destination IP, the SPI, and the encryption and authentication algorithms and keys for each SA</li>
-                                <li>Write every key and SPI in hex with 0x in front. Without the prefix Wireshark doesn't read the value as hex and the decryption quietly fails</li>
+                                <li>Write every key and SPI in hex with <code>0x</code> in front. Without the prefix Wireshark doesn't read the value as hex and the decryption quietly fails</li>
                                 <li>Each direction of the tunnel has its own SA, so add both to see the whole conversation</li>
                             </ul>
                         </div>
@@ -148,27 +148,27 @@
                         <h2>Google Chrome</h2>
                         <div class="description">
                             <p>
-                                Chrome keeps history in a SQLite database called History (no file extension). Work on a copy, since Chrome locks the file while it's running and you don't want to change the evidence.
+                                Chrome keeps history in a SQLite database called <code>History</code> (no file extension). Work on a copy, since Chrome locks the file while it's running and you don't want to change the evidence.
                             </p>
                         </div>
                         <h5>Location on Windows</h5>
                         <pre class="light-mode">%LOCALAPPDATA%\Google\Chrome\User Data\Default\History</pre>
                         <div class="description">
-                            <p>Other Chrome profiles use a Profile 1, Profile 2 (and so on) folder instead of Default.</p>
+                            <p>Other Chrome profiles use a <code>Profile 1</code>, <code>Profile 2</code> (and so on) folder instead of <code>Default</code>.</p>
                         </div>
                         <h5>Reading it</h5>
                         <div class="description">
                             <p>Open the copy in <a href="https://sqlitebrowser.org/">DB Browser for SQLite</a> and look at these tables:</p>
                             <ul class="list">
-                                <li>urls -- every visited URL with its title, visit count and last visit time</li>
-                                <li>downloads -- downloaded files, with target_path, start_time and end_time</li>
-                                <li>downloads_url_chains -- the URLs a download came from, including redirects</li>
+                                <li><code>urls</code> -- every visited URL with its title, visit count and last visit time</li>
+                                <li><code>downloads</code> -- downloaded files, with <code>target_path</code>, <code>start_time</code> and <code>end_time</code></li>
+                                <li><code>downloads_url_chains</code> -- the URLs a download came from, including redirects</li>
                             </ul>
                         </div>
                         <h2>Decoding the timestamps</h2>
                         <div class="description">
                             <p>
-                                Chrome stores times as the number of microseconds since 1 January 1601 (UTC), so a value like start_time needs converting before you can put it on a timeline.
+                                Chrome stores times as the number of microseconds since 1 January 1601 (UTC), so a value like <code>start_time</code> needs converting before you can put it on a timeline.
                             </p>
                             <ul class="list">
                                 <li><a href="https://www.digital-detective.net/dcode/">DCode</a> -- paste the value and pick the Google Chrome format</li>

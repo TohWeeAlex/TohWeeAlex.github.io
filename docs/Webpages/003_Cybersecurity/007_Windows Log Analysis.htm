@@ -24,7 +24,7 @@
 
         <div>
             <p class="m-0 p-4 pb-0">
-                My notes on working out what happened on a Windows machine from the records it keeps. The first lesson: to find out which files were created, modified and deleted, use Eric Zimmerman's MFTECmd to parse the Master File Table ($MFT) and the Update Sequence Number (USN) Journal, then filter the results in his Timeline Explorer. Together they show the sequence of events, file by file. The second lesson covers the event logs: what each .evtx file records, the event IDs that matter, and how to parse them with EvtxECmd.
+                My notes on working out what happened on a Windows machine from the records it keeps. The first lesson: to find out which files were created, modified and deleted, use Eric Zimmerman's MFTECmd to parse the Master File Table (<code>$MFT</code>) and the Update Sequence Number (USN) Journal, then filter the results in his Timeline Explorer. Together they show the sequence of events, file by file. The second lesson covers the event logs: what each <code>.evtx</code> file records, the event IDs that matter, and how to parse them with EvtxECmd.
             </p>
         </div>
 
@@ -43,12 +43,12 @@
                                     <th class="p-2">Where it is</th>
                                     <th class="p-2">What it tells you</th>
                                 </tr>
-                                <tr><td class="p-2">Master File Table ($MFT)</td><td class="p-2">C:\$MFT, a hidden file at the root of each NTFS drive</td><td class="p-2">One entry for every file and folder on the drive: its name, folder, size and timestamps. When a file is deleted, its entry is only marked as not in use, so the details stay until NTFS reuses the entry for a new file</td></tr>
-                                <tr><td class="p-2">USN Journal ($J)</td><td class="p-2">C:\$Extend\$UsnJrnl:$J, a hidden stream of the $UsnJrnl file</td><td class="p-2">A running log of changes to files: created, written to, renamed or deleted, each with a time and a reason. It has a size limit and the oldest entries get overwritten, so on a busy drive it may only reach back a few days</td></tr>
+                                <tr><td class="p-2">Master File Table (<code>$MFT</code>)</td><td class="p-2"><code>C:\$MFT</code>, a hidden file at the root of each NTFS drive</td><td class="p-2">One entry for every file and folder on the drive: its name, folder, size and timestamps. When a file is deleted, its entry is only marked as not in use, so the details stay until NTFS reuses the entry for a new file</td></tr>
+                                <tr><td class="p-2">USN Journal (<code>$J</code>)</td><td class="p-2"><code>C:\$Extend\$UsnJrnl:$J</code>, a hidden stream of the <code>$UsnJrnl</code> file</td><td class="p-2">A running log of changes to files: created, written to, renamed or deleted, each with a time and a reason. It has a size limit and the oldest entries get overwritten, so on a busy drive it may only reach back a few days</td></tr>
                             </table>
                         </div>
                         <div class="description">
-                            <p class="m-0">The $MFT shows what each file looks like now. The USN Journal shows the changes that led up to it, in order. Reading them together answers what was created, modified and deleted, and when.</p>
+                            <p class="m-0">The <code>$MFT</code> shows what each file looks like now. The USN Journal shows the changes that led up to it, in order. Reading them together answers what was created, modified and deleted, and when.</p>
                         </div>
                     </div>
                 </div>
@@ -58,26 +58,26 @@
                 <div class="component-container">
                     <div class="m-0 p-4">
                         <div class="description mb-3">
-                            <p class="m-0">Windows keeps both files locked while it's running, so they can't be copied with Explorer or copy. Collect them with a tool that reads the disk directly, from an administrator prompt. Take the $MFT and $J from the same drive at the same time, so they match.</p>
+                            <p class="m-0">Windows keeps both files locked while it's running, so they can't be copied with Explorer or <code>copy</code>. Collect them with a tool that reads the disk directly, from an administrator prompt. Take the <code>$MFT</code> and <code>$J</code> from the same drive at the same time, so they match.</p>
                         </div>
                         <h2>KAPE</h2>
                         <div class="description mb-3">
-                            <p class="m-0">Eric Zimmerman's collection tool. The FileSystem target copies the $MFT, $J, $LogFile, $Boot, $SDS and $T in one go, keeping their original paths under the destination folder. Run it from a USB drive and save to a different drive, so the collection doesn't overwrite evidence on C:.</p>
+                            <p class="m-0">Eric Zimmerman's collection tool. The <code>FileSystem</code> target copies the <code>$MFT</code>, <code>$J</code>, <code>$LogFile</code>, <code>$Boot</code>, <code>$SDS</code> and <code>$T</code> in one go, keeping their original paths under the destination folder. Run it from a USB drive and save to a different drive, so the collection doesn't overwrite evidence on C:.</p>
                         </div>
                         <pre class="light-mode">C:\&gt; kape.exe --tsource C: --tdest E:\Evidence --target FileSystem</pre>
                         <div class="description mb-3">
                             <ul class="list">
-                                <li>--tsource [drive] -- the drive to collect from</li>
-                                <li>--tdest [folder] -- where to save the copies. Here they end up in E:\Evidence\C\$MFT and E:\Evidence\C\$Extend\$J</li>
-                                <li>--target [name] -- what to collect. FileSystem is the set of NTFS records</li>
-                                <li>--vss -- also collect from the drive's Volume Shadow Copies, for older versions of the files</li>
+                                <li><code>--tsource [drive]</code> -- the drive to collect from</li>
+                                <li><code>--tdest [folder]</code> -- where to save the copies. Here they end up in <code>E:\Evidence\C\$MFT</code> and <code>E:\Evidence\C\$Extend\$J</code></li>
+                                <li><code>--target [name]</code> -- what to collect. <code>FileSystem</code> is the set of NTFS records</li>
+                                <li><code>--vss</code> -- also collect from the drive's Volume Shadow Copies, for older versions of the files</li>
                             </ul>
                         </div>
                         <h2>Other ways</h2>
                         <div class="description mb-3">
                             <ul class="list">
-                                <li>From a disk image: open the image in FTK Imager and export the $MFT and $Extend\$UsnJrnl:$J</li>
-                                <li>On a live machine: MFTECmd can read C:\$MFT directly as administrator. Collecting a copy first is better for an investigation, because the live files keep changing</li>
+                                <li>From a disk image: open the image in FTK Imager and export the <code>$MFT</code> and <code>$Extend\$UsnJrnl:$J</code></li>
+                                <li>On a live machine: MFTECmd can read <code>C:\$MFT</code> directly as administrator. Collecting a copy first is better for an investigation, because the live files keep changing</li>
                             </ul>
                         </div>
                         <h5>Checking the journal on a live machine</h5>
@@ -94,40 +94,40 @@
                     <div class="m-0 p-4">
                         <h2>MFTECmd</h2>
                         <div class="description mb-3">
-                            <p class="m-0">A command-line tool that turns the raw NTFS files into CSV (or JSON) that you can filter and sort. It works out the file type from the content, so the same command handles a $MFT, $J, $LogFile, $Boot, $SDS or $I30 file. Download the .NET 10 build (it needs the .NET 10 runtime) or the .NET Framework 4.7.2 build, which runs on Windows 10 and 11 as is.</p>
+                            <p class="m-0">A command-line tool that turns the raw NTFS files into CSV (or JSON) that you can filter and sort. It works out the file type from the content, so the same command handles a <code>$MFT</code>, <code>$J</code>, <code>$LogFile</code>, <code>$Boot</code>, <code>$SDS</code> or <code>$I30</code> file. Download the .NET 10 build (it needs the .NET 10 runtime) or the .NET Framework 4.7.2 build, which runs on Windows 10 and 11 as is.</p>
                         </div>
                         <h5>MFTECmd Syntax</h5>
                         <pre class="light-mode">C:\&gt; MFTECmd.exe -f [File to parse] --csv [Output folder] [Arguments/Options]</pre>
                         <h5>Syntax examples</h5>
                         <div class="description mb-3">
                             <ul class="list">
-                                <li>MFTECmd.exe -f "E:\Evidence\C\$MFT" --csv "E:\Out" --csvf mft.csv -- parse the $MFT</li>
-                                <li>MFTECmd.exe -f "E:\Evidence\C\$Extend\$J" -m "E:\Evidence\C\$MFT" --csv "E:\Out" --csvf usn.csv -- parse the USN Journal, using the $MFT to fill in each file's folder</li>
-                                <li>MFTECmd.exe -f "E:\Evidence\C\$MFT" --de 1234 -- show every detail of $MFT entry 1234</li>
-                                <li>MFTECmd.exe -f "E:\Evidence\C\$MFT" --csv "E:\Out" --dr -- also save every small file stored inside the $MFT, potentially including deleted logs, to E:\Out\Resident</li>
-                                <li>MFTECmd.exe -f "E:\Evidence\C\$MFT" --body "E:\Out" --bdl C -- save a bodyfile for timeline tools like mactime</li>
+                                <li><code>MFTECmd.exe -f "E:\Evidence\C\$MFT" --csv "E:\Out" --csvf mft.csv</code> -- parse the <code>$MFT</code></li>
+                                <li><code>MFTECmd.exe -f "E:\Evidence\C\$Extend\$J" -m "E:\Evidence\C\$MFT" --csv "E:\Out" --csvf usn.csv</code> -- parse the USN Journal, using the <code>$MFT</code> to fill in each file's folder</li>
+                                <li><code>MFTECmd.exe -f "E:\Evidence\C\$MFT" --de 1234</code> -- show every detail of <code>$MFT</code> entry 1234</li>
+                                <li><code>MFTECmd.exe -f "E:\Evidence\C\$MFT" --csv "E:\Out" --dr</code> -- also save every small file stored inside the <code>$MFT</code>, potentially including deleted logs, to <code>E:\Out\Resident</code></li>
+                                <li><code>MFTECmd.exe -f "E:\Evidence\C\$MFT" --body "E:\Out" --bdl C</code> -- save a bodyfile for timeline tools like <code>mactime</code></li>
                             </ul>
                         </div>
                         <h5>The following are the Arguments/Options that are widely used:</h5>
                         <div class="description mb-3">
                             <ul class="list">
-                                <li>-f [file] -- the file to parse</li>
-                                <li>-m [$MFT file] -- with a $J, use this $MFT to fill in the ParentPath column. Recent versions show the folder path as it was when each change happened, even if the folder was later renamed or deleted</li>
-                                <li>--csv [folder] -- save the results as CSV in this folder. Use the full path in double quotes</li>
-                                <li>--csvf [name] -- name the CSV file, instead of the default name that starts with a timestamp</li>
-                                <li>--json [folder] -- save the results as JSON instead</li>
-                                <li>--de [entry] -- show every detail of one $MFT entry</li>
-                                <li>--dr -- save the contents of files stored inside the $MFT (resident files) to a Resident folder in the --csv folder. Can bring back small logs that were deleted (see below)</li>
-                                <li>--body [folder] --bdl [drive letter] -- save a bodyfile of the $MFT</li>
-                                <li>--vss -- also parse the Volume Shadow Copies on the drive given with -f</li>
+                                <li><code>-f [file]</code> -- the file to parse</li>
+                                <li><code>-m [$MFT file]</code> -- with a <code>$J</code>, use this <code>$MFT</code> to fill in the <code>ParentPath</code> column. Recent versions show the folder path as it was when each change happened, even if the folder was later renamed or deleted</li>
+                                <li><code>--csv [folder]</code> -- save the results as CSV in this folder. Use the full path in double quotes</li>
+                                <li><code>--csvf [name]</code> -- name the CSV file, instead of the default name that starts with a timestamp</li>
+                                <li><code>--json [folder]</code> -- save the results as JSON instead</li>
+                                <li><code>--de [entry]</code> -- show every detail of one <code>$MFT</code> entry</li>
+                                <li><code>--dr</code> -- save the contents of files stored inside the <code>$MFT</code> (resident files) to a <code>Resident</code> folder in the <code>--csv</code> folder. Can bring back small logs that were deleted (see below)</li>
+                                <li><code>--body [folder] --bdl [drive letter]</code> -- save a bodyfile of the <code>$MFT</code></li>
+                                <li><code>--vss</code> -- also parse the Volume Shadow Copies on the drive given with <code>-f</code></li>
                             </ul>
                         </div>
                         <div class="description">
-                            <p class="m-0">In PowerShell, use single quotes for paths with a $ in them, like .\MFTECmd.exe -f 'E:\Evidence\C\$MFT' --csv 'E:\Out'. In double quotes, PowerShell reads $MFT as a variable and the path breaks.</p>
+                            <p class="m-0">In PowerShell, use single quotes for paths with a <code>$</code> in them, like <code>.\MFTECmd.exe -f 'E:\Evidence\C\$MFT' --csv 'E:\Out'</code>. In double quotes, PowerShell reads <code>$MFT</code> as a variable and the path breaks.</p>
                         </div>
                         <h2 id="resident-data">Recovering deleted logs from the $MFT</h2>
                         <div class="description mb-3">
-                            <p class="m-0">The $MFT can hold on to the contents of deleted files, not just their names and times. Each $MFT entry is usually 1 KB, and a file small enough to fit in the space left in its entry (up to roughly 700 bytes) is stored there instead of elsewhere on the disk. These are called resident files. When the file is deleted, its entry is only marked as not in use, so the contents stay until NTFS reuses the entry for a new file. That means small logs such as AnyDesk's connection_trace.txt, short scripts (.bat, .ps1, .vbs), notes and config files can potentially be read back, even after an attacker deleted them to cover their tracks.</p>
+                            <p class="m-0">The <code>$MFT</code> can hold on to the contents of deleted files, not just their names and times. Each <code>$MFT</code> entry is usually 1 KB, and a file small enough to fit in the space left in its entry (up to roughly 700 bytes) is stored there instead of elsewhere on the disk. These are called resident files. When the file is deleted, its entry is only marked as not in use, so the contents stay until NTFS reuses the entry for a new file. That means small logs such as AnyDesk's <code>connection_trace.txt</code>, short scripts (<code>.bat</code>, <code>.ps1</code>, <code>.vbs</code>), notes and config files can potentially be read back, even after an attacker deleted them to cover their tracks.</p>
                         </div>
                         <pre class="light-mode">C:\&gt; MFTECmd.exe -f "E:\Evidence\C\$MFT" --csv "E:\Out" --csvf mft.csv --dr</pre>
                         <div class="table-responsive mb-3">
@@ -136,10 +136,10 @@
                                     <th class="p-2">Option</th>
                                     <th class="p-2">What it does</th>
                                 </tr>
-                                <tr><td class="p-2">--dr</td><td class="p-2">Saves each resident file to E:\Out\Resident, named [EntryNumber]-[SequenceNumber]-[AttributeNumber]_[FileName].bin. Look up the deleted file's EntryNumber in mft.csv (InUse is False), then open the matching .bin file in a text editor</td></tr>
-                                <tr><td class="p-2">--ir</td><td class="p-2">Puts the contents in mft.csv as well, in the ResidentDataASCII, ResidentDataHex and ResidentDataBase64 columns, so you can read and search them in Timeline Explorer next to the file's timestamps</td></tr>
-                                <tr><td class="p-2">--re [extensions]</td><td class="p-2">With --ir, only include files with these extensions, such as --re .txt,.log,.trace,.ps1,.bat</td></tr>
-                                <tr><td class="p-2">--rs</td><td class="p-2">Also recovers data left in the slack space at the end of each entry, where pieces of earlier contents can survive</td></tr>
+                                <tr><td class="p-2"><code>--dr</code></td><td class="p-2">Saves each resident file to <code>E:\Out\Resident</code>, named <code>[EntryNumber]-[SequenceNumber]-[AttributeNumber]_[FileName].bin</code>. Look up the deleted file's <code>EntryNumber</code> in <code>mft.csv</code> (<code>InUse</code> is <code>False</code>), then open the matching <code>.bin</code> file in a text editor</td></tr>
+                                <tr><td class="p-2"><code>--ir</code></td><td class="p-2">Puts the contents in <code>mft.csv</code> as well, in the <code>ResidentDataASCII</code>, <code>ResidentDataHex</code> and <code>ResidentDataBase64</code> columns, so you can read and search them in Timeline Explorer next to the file's timestamps</td></tr>
+                                <tr><td class="p-2"><code>--re [extensions]</code></td><td class="p-2">With <code>--ir</code>, only include files with these extensions, such as <code>--re .txt,.log,.trace,.ps1,.bat</code></td></tr>
+                                <tr><td class="p-2"><code>--rs</code></td><td class="p-2">Also recovers data left in the slack space at the end of each entry, where pieces of earlier contents can survive</td></tr>
                             </table>
                         </div>
                         <div class="description">
@@ -157,15 +157,15 @@
                     <div class="m-0 p-4">
                         <h2>Timeline Explorer</h2>
                         <div class="description mb-3">
-                            <p class="m-0">Eric Zimmerman's viewer for the CSVs his tools write. It opens files with millions of rows (Excel stops at about a million, which the CSV of a busy USN Journal can pass), and it recognizes MFTECmd's $MFT and $J CSVs, so it loads them with a layout made for them. Filtering, sorting and tagging only change what you see, not the CSV itself.</p>
+                            <p class="m-0">Eric Zimmerman's viewer for the CSVs his tools write. It opens files with millions of rows (Excel stops at about a million, which the CSV of a busy USN Journal can pass), and it recognizes MFTECmd's <code>$MFT</code> and <code>$J</code> CSVs, so it loads them with a layout made for them. Filtering, sorting and tagging only change what you see, not the CSV itself.</p>
                         </div>
                         <h5>Getting it</h5>
                         <div class="description mb-3">
                             <ul class="list">
-                                <li>Download TimelineExplorer.zip from <a href="https://ericzimmerman.github.io/">Eric Zimmerman's tools page</a>, or let Get-ZimmermanTools fetch it with the rest of his tools (command below)</li>
+                                <li>Download <code>TimelineExplorer.zip</code> from <a href="https://ericzimmerman.github.io/">Eric Zimmerman's tools page</a>, or let <code>Get-ZimmermanTools</code> fetch it with the rest of his tools (command below)</li>
                                 <li>It only comes as a .NET 10 build, so install the .NET 10 Desktop Runtime. The plain .NET runtime isn't enough for programs with a window</li>
                                 <li>Extract the zip with 7-Zip or WinRAR. Windows' own Extract All marks the DLLs as blocked</li>
-                                <li>Keep it out of C:\Program Files, or it has to run as administrator</li>
+                                <li>Keep it out of <code>C:\Program Files</code>, or it has to run as administrator</li>
                                 <li>Keep Timeline Explorer at the same release as MFTECmd. A newer MFTECmd can add columns that an older Timeline Explorer doesn't know, and the CSV then opens as a plain CSV without its layout</li>
                             </ul>
                         </div>
@@ -173,9 +173,9 @@
                         <h5>Loading the CSVs</h5>
                         <div class="description mb-3">
                             <ul class="list">
-                                <li>File &gt; Open (Ctrl+O) and pick mft.csv and usn.csv from E:\Out, or drag both onto the window. Each file opens in its own tab</li>
+                                <li>File &gt; Open (Ctrl+O) and pick <code>mft.csv</code> and <code>usn.csv</code> from <code>E:\Out</code>, or drag both onto the window. Each file opens in its own tab</li>
                                 <li>Right-click a column header and choose Column Chooser to hide the columns you don't need. Ctrl+R resizes the rest to fit</li>
-                                <li>View &gt; Details pane lists every field of the selected row, one per line. Handy for the $MFT, which is too wide to read across</li>
+                                <li>View &gt; Details pane lists every field of the selected row, one per line. Handy for the <code>$MFT</code>, which is too wide to read across</li>
                                 <li>Double-click a cell to see all of a long value in its own window</li>
                                 <li>Ctrl+Shift+T reopens a tab you closed by mistake</li>
                             </ul>
@@ -188,27 +188,27 @@
                                     <th class="p-2">How</th>
                                     <th class="p-2">Example</th>
                                 </tr>
-                                <tr><td class="p-2">Filter row</td><td class="p-2">Type in the empty row just under the column headers. The small icon at the start of each cell sets how it matches: contains, equals, begins with and so on</td><td class="p-2">FileDelete under UpdateReasons, or Downloads under ParentPath</td></tr>
-                                <tr><td class="p-2">Column filter list</td><td class="p-2">Hover over a column header, click its funnel icon and tick the values to keep</td><td class="p-2">InUse: tick only False to list deleted files. Extension: tick .exe, .dll and .ps1</td></tr>
-                                <tr><td class="p-2">Value as filter</td><td class="p-2">Select a cell and press Ctrl+Shift+F to filter its column on that value</td><td class="p-2">Select a suspicious ParentPath to see everything else in that folder</td></tr>
-                                <tr><td class="p-2">Search box</td><td class="p-2">Type in the search box at the top right to search every column of the tab. Search options next to it change how it matches, such as hiding rows without a match or only highlighting the matches</td><td class="p-2">invoice, to catch invoice.zip, invoice.exe and anything else with the word in its name or path</td></tr>
-                                <tr><td class="p-2">Filter Editor</td><td class="p-2">Click Edit Filter in the filter bar at the bottom of the grid, or right-click a column header, to combine conditions with AND and OR</td><td class="p-2">UpdateTimestamp is between 09:10 and 09:35 AND UpdateReasons contains FileCreate</td></tr>
-                                <tr><td class="p-2">Find (Ctrl+F)</td><td class="p-2">Searches every open tab at once. Double-click a result to jump to its row</td><td class="p-2">A file name, to find it in both mft.csv and usn.csv</td></tr>
+                                <tr><td class="p-2">Filter row</td><td class="p-2">Type in the empty row just under the column headers. The small icon at the start of each cell sets how it matches: contains, equals, begins with and so on</td><td class="p-2"><code>FileDelete</code> under <code>UpdateReasons</code>, or <code>Downloads</code> under <code>ParentPath</code></td></tr>
+                                <tr><td class="p-2">Column filter list</td><td class="p-2">Hover over a column header, click its funnel icon and tick the values to keep</td><td class="p-2"><code>InUse</code>: tick only <code>False</code> to list deleted files. <code>Extension</code>: tick <code>.exe</code>, <code>.dll</code> and <code>.ps1</code></td></tr>
+                                <tr><td class="p-2">Value as filter</td><td class="p-2">Select a cell and press Ctrl+Shift+F to filter its column on that value</td><td class="p-2">Select a suspicious <code>ParentPath</code> to see everything else in that folder</td></tr>
+                                <tr><td class="p-2">Search box</td><td class="p-2">Type in the search box at the top right to search every column of the tab. Search options next to it change how it matches, such as hiding rows without a match or only highlighting the matches</td><td class="p-2"><code>invoice</code>, to catch <code>invoice.zip</code>, <code>invoice.exe</code> and anything else with the word in its name or path</td></tr>
+                                <tr><td class="p-2">Filter Editor</td><td class="p-2">Click Edit Filter in the filter bar at the bottom of the grid, or right-click a column header, to combine conditions with <code>AND</code> and <code>OR</code></td><td class="p-2"><code>UpdateTimestamp</code> is between 09:10 and 09:35 <code>AND</code> <code>UpdateReasons</code> contains <code>FileCreate</code></td></tr>
+                                <tr><td class="p-2">Find (Ctrl+F)</td><td class="p-2">Searches every open tab at once. Double-click a result to jump to its row</td><td class="p-2">A file name, to find it in both <code>mft.csv</code> and <code>usn.csv</code></td></tr>
                             </table>
                         </div>
                         <div class="description mb-3">
                             <ul class="list">
                                 <li>Filters on different columns add together, so each one narrows the list further. The filter bar at the bottom shows what's active, and Ctrl+E clears every filter</li>
-                                <li>To follow one file through renames, filter on its EntryNumber (select it and press Ctrl+Shift+F). The name changes, but the $MFT entry number stays the same. Entry numbers are reused after a file is deleted, so check the SequenceNumber matches too</li>
-                                <li>"Data" in the filter row under UpdateReasons catches DataExtend, DataOverwrite and DataTruncation in one go</li>
+                                <li>To follow one file through renames, filter on its <code>EntryNumber</code> (select it and press Ctrl+Shift+F). The name changes, but the <code>$MFT</code> entry number stays the same. Entry numbers are reused after a file is deleted, so check the <code>SequenceNumber</code> matches too</li>
+                                <li>"<code>Data</code>" in the filter row under <code>UpdateReasons</code> catches <code>DataExtend</code>, <code>DataOverwrite</code> and <code>DataTruncation</code> in one go</li>
                             </ul>
                         </div>
                         <h2>Sorting by time</h2>
                         <div class="description mb-3">
                             <ul class="list">
                                 <li>Click a column header to sort by it, and click it again to reverse the order. Shift+click a second header to sort by that as well, within the first</li>
-                                <li>usn.csv -- sort by UpdateTimestamp to read the changes in time order. If the clock may have been changed, sort by UpdateSequenceNumber instead: it only ever goes up, whatever the clock says</li>
-                                <li>mft.csv -- sort by Created0x10 to see files in the order they were made, or by LastModified0x10, newest first, to see what changed most recently</li>
+                                <li><code>usn.csv</code> -- sort by <code>UpdateTimestamp</code> to read the changes in time order. If the clock may have been changed, sort by <code>UpdateSequenceNumber</code> instead: it only ever goes up, whatever the clock says</li>
+                                <li><code>mft.csv</code> -- sort by <code>Created0x10</code> to see files in the order they were made, or by <code>LastModified0x10</code>, newest first, to see what changed most recently</li>
                                 <li>The times are shown as MFTECmd wrote them, in UTC</li>
                             </ul>
                         </div>
@@ -216,9 +216,9 @@
                         <div class="description mb-3">
                             <ul class="list">
                                 <li>Drag a column header into the bar above the headers that says "Drag a column header here to group by that column"</li>
-                                <li>Group usn.csv by Name to gather every change to each file under one heading. Expand a group to read that file's life in order</li>
-                                <li>Group by ParentPath to see which folders had the most activity, or by Extension to pick out programs and scripts</li>
-                                <li>Drag in a second header to group within groups, such as ParentPath then Extension</li>
+                                <li>Group <code>usn.csv</code> by <code>Name</code> to gather every change to each file under one heading. Expand a group to read that file's life in order</li>
+                                <li>Group by <code>ParentPath</code> to see which folders had the most activity, or by <code>Extension</code> to pick out programs and scripts</li>
+                                <li>Drag in a second header to group within groups, such as <code>ParentPath</code> then <code>Extension</code></li>
                                 <li>The Tools menu has commands to expand or collapse every group, and to remove all groups</li>
                             </ul>
                         </div>
@@ -239,12 +239,12 @@
                                     <th class="p-2">In usn.csv</th>
                                     <th class="p-2">In mft.csv</th>
                                 </tr>
-                                <tr><td class="p-2">Created files</td><td class="p-2">UpdateReasons contains FileCreate, sorted by UpdateTimestamp</td><td class="p-2">Sort by Created0x10, newest first</td></tr>
-                                <tr><td class="p-2">Modified files</td><td class="p-2">UpdateReasons contains Data</td><td class="p-2">Sort by LastModified0x10, newest first</td></tr>
-                                <tr><td class="p-2">Deleted files</td><td class="p-2">UpdateReasons contains FileDelete</td><td class="p-2">InUse is False. The name, path, size and times are still there</td></tr>
-                                <tr><td class="p-2">Renamed or moved files</td><td class="p-2">UpdateReasons contains RenameNewName, then filter on that row's EntryNumber to see the RenameOldName row with the old name</td><td class="p-2">Only the current name, so use the journal</td></tr>
-                                <tr><td class="p-2">Timestomped files</td><td class="p-2">UpdateReasons contains BasicInfoChange</td><td class="p-2">SI&lt;FN is True, or uSecZeros is True</td></tr>
-                                <tr><td class="p-2">Dropped programs and scripts</td><td class="p-2">UpdateReasons contains FileCreate, with .exe, .dll, .ps1, .bat and .vbs ticked under Extension</td><td class="p-2">The same Extension filter, with ParentPath containing Downloads, Temp or AppData</td></tr>
+                                <tr><td class="p-2">Created files</td><td class="p-2"><code>UpdateReasons</code> contains <code>FileCreate</code>, sorted by <code>UpdateTimestamp</code></td><td class="p-2">Sort by <code>Created0x10</code>, newest first</td></tr>
+                                <tr><td class="p-2">Modified files</td><td class="p-2"><code>UpdateReasons</code> contains <code>Data</code></td><td class="p-2">Sort by <code>LastModified0x10</code>, newest first</td></tr>
+                                <tr><td class="p-2">Deleted files</td><td class="p-2"><code>UpdateReasons</code> contains <code>FileDelete</code></td><td class="p-2"><code>InUse</code> is <code>False</code>. The name, path, size and times are still there</td></tr>
+                                <tr><td class="p-2">Renamed or moved files</td><td class="p-2"><code>UpdateReasons</code> contains <code>RenameNewName</code>, then filter on that row's <code>EntryNumber</code> to see the <code>RenameOldName</code> row with the old name</td><td class="p-2">Only the current name, so use the journal</td></tr>
+                                <tr><td class="p-2">Timestomped files</td><td class="p-2"><code>UpdateReasons</code> contains <code>BasicInfoChange</code></td><td class="p-2"><code>SI&lt;FN</code> is <code>True</code>, or <code>uSecZeros</code> is <code>True</code></td></tr>
+                                <tr><td class="p-2">Dropped programs and scripts</td><td class="p-2"><code>UpdateReasons</code> contains <code>FileCreate</code>, with <code>.exe</code>, <code>.dll</code>, <code>.ps1</code>, <code>.bat</code> and <code>.vbs</code> ticked under <code>Extension</code></td><td class="p-2">The same <code>Extension</code> filter, with <code>ParentPath</code> containing <code>Downloads</code>, <code>Temp</code> or <code>AppData</code></td></tr>
                             </table>
                         </div>
                         <p class="pt-3"> Link to Download: <a
@@ -267,12 +267,12 @@
                                     <th class="p-2">Column</th>
                                     <th class="p-2">What it means</th>
                                 </tr>
-                                <tr><td class="p-2">FileName, ParentPath, Extension, FileSize</td><td class="p-2">The file, the folder it's in, its type and its size</td></tr>
-                                <tr><td class="p-2">InUse</td><td class="p-2">False means the file was deleted. Its name, path, size and times are still there until the entry is reused</td></tr>
-                                <tr><td class="p-2">Created0x10 / Created0x30</td><td class="p-2">The creation time from two places: $STANDARD_INFORMATION (0x10) and $FILE_NAME (0x30). Programs can easily change 0x10, but 0x30 is much harder to change, so the two disagreeing is worth a closer look</td></tr>
-                                <tr><td class="p-2">LastModified0x10</td><td class="p-2">When the file's content last changed</td></tr>
-                                <tr><td class="p-2">SI&lt;FN</td><td class="p-2">True when the 0x10 created time is earlier than 0x30. A sign of timestomping, where an attacker backdates a file to blend in</td></tr>
-                                <tr><td class="p-2">uSecZeros</td><td class="p-2">True when the 0x10 time has no fractions of a second. Real timestamps almost always have them, so this is another timestomping sign</td></tr>
+                                <tr><td class="p-2"><code>FileName</code>, <code>ParentPath</code>, <code>Extension</code>, <code>FileSize</code></td><td class="p-2">The file, the folder it's in, its type and its size</td></tr>
+                                <tr><td class="p-2"><code>InUse</code></td><td class="p-2"><code>False</code> means the file was deleted. Its name, path, size and times are still there until the entry is reused</td></tr>
+                                <tr><td class="p-2"><code>Created0x10</code> / <code>Created0x30</code></td><td class="p-2">The creation time from two places: <code>$STANDARD_INFORMATION</code> (<code>0x10</code>) and <code>$FILE_NAME</code> (<code>0x30</code>). Programs can easily change <code>0x10</code>, but <code>0x30</code> is much harder to change, so the two disagreeing is worth a closer look</td></tr>
+                                <tr><td class="p-2"><code>LastModified0x10</code></td><td class="p-2">When the file's content last changed</td></tr>
+                                <tr><td class="p-2"><code>SI&lt;FN</code></td><td class="p-2"><code>True</code> when the <code>0x10</code> created time is earlier than <code>0x30</code>. A sign of timestomping, where an attacker backdates a file to blend in</td></tr>
+                                <tr><td class="p-2"><code>uSecZeros</code></td><td class="p-2"><code>True</code> when the <code>0x10</code> time has no fractions of a second. Real timestamps almost always have them, so this is another timestomping sign</td></tr>
                             </table>
                         </div>
                         <h2>USN Journal ($J) columns</h2>
@@ -282,22 +282,22 @@
                                     <th class="p-2">Column</th>
                                     <th class="p-2">What it means</th>
                                 </tr>
-                                <tr><td class="p-2">UpdateTimestamp</td><td class="p-2">When the change happened</td></tr>
-                                <tr><td class="p-2">Name, ParentPath</td><td class="p-2">The file and its folder. ParentPath is only filled in when you parse with -m</td></tr>
-                                <tr><td class="p-2">UpdateReasons</td><td class="p-2">What happened to the file. One row can list several reasons that happened together</td></tr>
-                                <tr><td class="p-2">UpdateSequenceNumber</td><td class="p-2">The order the changes were written in. Useful if the clock was changed</td></tr>
+                                <tr><td class="p-2"><code>UpdateTimestamp</code></td><td class="p-2">When the change happened</td></tr>
+                                <tr><td class="p-2"><code>Name</code>, <code>ParentPath</code></td><td class="p-2">The file and its folder. <code>ParentPath</code> is only filled in when you parse with <code>-m</code></td></tr>
+                                <tr><td class="p-2"><code>UpdateReasons</code></td><td class="p-2">What happened to the file. One row can list several reasons that happened together</td></tr>
+                                <tr><td class="p-2"><code>UpdateSequenceNumber</code></td><td class="p-2">The order the changes were written in. Useful if the clock was changed</td></tr>
                             </table>
                         </div>
                         <h2>Common UpdateReasons</h2>
                         <div class="description">
                             <ul class="list">
-                                <li>FileCreate -- the file was created</li>
-                                <li>DataExtend / DataOverwrite / DataTruncation -- content was added, overwritten or cut short</li>
-                                <li>RenameOldName / RenameNewName -- the file was renamed or moved. The two rows show the name before and after</li>
-                                <li>BasicInfoChange -- its attributes or timestamps were changed, which also happens when a file is timestomped</li>
-                                <li>SecurityChange -- its permissions were changed</li>
-                                <li>FileDelete -- the file was deleted</li>
-                                <li>Close -- the program that changed the file closed it. The last row of a change</li>
+                                <li><code>FileCreate</code> -- the file was created</li>
+                                <li><code>DataExtend</code> / <code>DataOverwrite</code> / <code>DataTruncation</code> -- content was added, overwritten or cut short</li>
+                                <li><code>RenameOldName</code> / <code>RenameNewName</code> -- the file was renamed or moved. The two rows show the name before and after</li>
+                                <li><code>BasicInfoChange</code> -- its attributes or timestamps were changed, which also happens when a file is timestomped</li>
+                                <li><code>SecurityChange</code> -- its permissions were changed</li>
+                                <li><code>FileDelete</code> -- the file was deleted</li>
+                                <li><code>Close</code> -- the program that changed the file closed it. The last row of a change</li>
                             </ul>
                         </div>
                     </div>
@@ -310,10 +310,10 @@
                         <div class="description mb-3">
                             <ol class="m-0">
                                 <li>Start from something you already know: a suspicious file name, a folder, or the time an alert went off.</li>
-                                <li>Open usn.csv and mft.csv in Timeline Explorer. In the usn.csv tab, type the file name under Name in the filter row (or the folder under ParentPath) and sort by UpdateTimestamp.</li>
-                                <li>Read the UpdateReasons from top to bottom to see the file's life: created, written, renamed, deleted. If it was renamed, filter on its EntryNumber instead to keep following it. Tag each row that matters with Ctrl+T.</li>
-                                <li>Clear the filters with Ctrl+E and look at everything else that happened a few seconds either side, using the Filter Editor to show UpdateTimestamp between a minute before and after. Malware rarely arrives alone, so other files created at the same moment are often part of the same event.</li>
-                                <li>Look up the file in the mft.csv tab (Ctrl+F finds it in both tabs). If InUse is False, it was deleted, but its size, path and times are still there. Compare the 0x10 and 0x30 times in the Details pane to check for timestomping.</li>
+                                <li>Open <code>usn.csv</code> and <code>mft.csv</code> in Timeline Explorer. In the <code>usn.csv</code> tab, type the file name under <code>Name</code> in the filter row (or the folder under <code>ParentPath</code>) and sort by <code>UpdateTimestamp</code>.</li>
+                                <li>Read the <code>UpdateReasons</code> from top to bottom to see the file's life: created, written, renamed, deleted. If it was renamed, filter on its <code>EntryNumber</code> instead to keep following it. Tag each row that matters with Ctrl+T.</li>
+                                <li>Clear the filters with Ctrl+E and look at everything else that happened a few seconds either side, using the Filter Editor to show <code>UpdateTimestamp</code> between a minute before and after. Malware rarely arrives alone, so other files created at the same moment are often part of the same event.</li>
+                                <li>Look up the file in the <code>mft.csv</code> tab (Ctrl+F finds it in both tabs). If <code>InUse</code> is <code>False</code>, it was deleted, but its size, path and times are still there. Compare the <code>0x10</code> and <code>0x30</code> times in the Details pane to check for timestomping.</li>
                                 <li>Filter the Tag column to show only the tagged rows, and write down each step: the time, the file and what happened. Save a session so the tags are kept.</li>
                             </ol>
                         </div>
@@ -326,16 +326,16 @@
                                     <th class="p-2">UpdateReasons include</th>
                                     <th class="p-2">What it means</th>
                                 </tr>
-                                <tr><td class="p-2">09:14:02</td><td class="p-2">invoice.zip</td><td class="p-2">FileCreate, DataExtend, Close</td><td class="p-2">A zip file is downloaded into the Downloads folder</td></tr>
-                                <tr><td class="p-2">09:14:30</td><td class="p-2">invoice.exe</td><td class="p-2">FileCreate, DataExtend, Close</td><td class="p-2">An exe is extracted from it</td></tr>
-                                <tr><td class="p-2">09:14:41</td><td class="p-2">invoice.exe / svchost32.exe</td><td class="p-2">RenameOldName, then RenameNewName</td><td class="p-2">It's renamed and moved to look like a system file</td></tr>
-                                <tr><td class="p-2">09:14:42</td><td class="p-2">svchost32.exe</td><td class="p-2">BasicInfoChange</td><td class="p-2">Its timestamps are changed; check the $MFT for timestomping</td></tr>
-                                <tr><td class="p-2">09:31:05</td><td class="p-2">invoice.zip</td><td class="p-2">FileDelete, Close</td><td class="p-2">The original download is deleted to cover tracks</td></tr>
+                                <tr><td class="p-2">09:14:02</td><td class="p-2"><code>invoice.zip</code></td><td class="p-2"><code>FileCreate</code>, <code>DataExtend</code>, <code>Close</code></td><td class="p-2">A zip file is downloaded into the Downloads folder</td></tr>
+                                <tr><td class="p-2">09:14:30</td><td class="p-2"><code>invoice.exe</code></td><td class="p-2"><code>FileCreate</code>, <code>DataExtend</code>, <code>Close</code></td><td class="p-2">An exe is extracted from it</td></tr>
+                                <tr><td class="p-2">09:14:41</td><td class="p-2"><code>invoice.exe</code> / <code>svchost32.exe</code></td><td class="p-2"><code>RenameOldName</code>, then <code>RenameNewName</code></td><td class="p-2">It's renamed and moved to look like a system file</td></tr>
+                                <tr><td class="p-2">09:14:42</td><td class="p-2"><code>svchost32.exe</code></td><td class="p-2"><code>BasicInfoChange</code></td><td class="p-2">Its timestamps are changed; check the <code>$MFT</code> for timestomping</td></tr>
+                                <tr><td class="p-2">09:31:05</td><td class="p-2"><code>invoice.zip</code></td><td class="p-2"><code>FileDelete</code>, <code>Close</code></td><td class="p-2">The original download is deleted to cover tracks</td></tr>
                             </table>
                         </div>
                         <div class="description">
-                            <p class="m-0">This made-up example shows why the two records work best together. The $MFT alone shows svchost32.exe and a deleted invoice.zip, but not how they're connected. The USN Journal shows where the exe came from and the order things happened in.</p>
-                            <p class="m-0 pt-2">In Timeline Explorer, searching usn.csv for invoice finds the zip and the exe, but not the renamed copy. Clear the search, select invoice.exe's EntryNumber and press Ctrl+Shift+F: the exe keeps its entry number when it's renamed, so its rows as svchost32.exe show up too.</p>
+                            <p class="m-0">This made-up example shows why the two records work best together. The <code>$MFT</code> alone shows <code>svchost32.exe</code> and a deleted <code>invoice.zip</code>, but not how they're connected. The USN Journal shows where the exe came from and the order things happened in.</p>
+                            <p class="m-0 pt-2">In Timeline Explorer, searching <code>usn.csv</code> for <code>invoice</code> finds the zip and the exe, but not the renamed copy. Clear the search, select <code>invoice.exe</code>'s <code>EntryNumber</code> and press Ctrl+Shift+F: the exe keeps its entry number when it's renamed, so its rows as <code>svchost32.exe</code> show up too.</p>
                         </div>
                     </div>
                 </div>
@@ -345,7 +345,7 @@
                 <div class="component-container">
                     <div class="m-0 p-4">
                         <div class="description mb-3">
-                            <p class="m-0">AnyDesk is a legitimate remote access tool, so antivirus doesn't block it, and threat actors often install it to control a machine and to get back in later. It keeps its own plain-text logs. The quickest way to check whether someone remotely logged into a machine with AnyDesk is its connection_trace.txt file, which records every incoming connection.</p>
+                            <p class="m-0">AnyDesk is a legitimate remote access tool, so antivirus doesn't block it, and threat actors often install it to control a machine and to get back in later. It keeps its own plain-text logs. The quickest way to check whether someone remotely logged into a machine with AnyDesk is its <code>connection_trace.txt</code> file, which records every incoming connection.</p>
                         </div>
                         <h2>connection_trace.txt</h2>
                         <div class="table-responsive mb-3">
@@ -354,8 +354,8 @@
                                     <th class="p-2">Where it is</th>
                                     <th class="p-2">When it's there</th>
                                 </tr>
-                                <tr><td class="p-2">C:\ProgramData\AnyDesk\connection_trace.txt</td><td class="p-2">AnyDesk was installed as a service</td></tr>
-                                <tr><td class="p-2">C:\Users\[user]\AppData\Roaming\AnyDesk\connection_trace.txt</td><td class="p-2">AnyDesk was run without installing it (portable mode). Check every user's folder</td></tr>
+                                <tr><td class="p-2"><code>C:\ProgramData\AnyDesk\connection_trace.txt</code></td><td class="p-2">AnyDesk was installed as a service</td></tr>
+                                <tr><td class="p-2"><code>C:\Users\[user]\AppData\Roaming\AnyDesk\connection_trace.txt</code></td><td class="p-2">AnyDesk was run without installing it (portable mode). Check every user's folder</td></tr>
                             </table>
                         </div>
                         <h5>What the lines look like (made-up example)</h5>
@@ -367,18 +367,18 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Field</th>
                                     <th class="p-2">What it means</th>
                                 </tr>
-                                <tr><td class="p-2">Incoming</td><td class="p-2">A connection into this machine. This file only lists incoming connections</td></tr>
-                                <tr><td class="p-2">Date and time</td><td class="p-2">When the session started, to the minute. Check it against the file's $MFT times (in UTC) to be sure of the time zone</td></tr>
-                                <tr><td class="p-2">Passwd</td><td class="p-2">Logged in with the unattended access password, so nobody at the machine had to accept. The usual sign of a threat actor who set AnyDesk up to keep their access</td></tr>
-                                <tr><td class="p-2">User</td><td class="p-2">Someone at the machine clicked Accept. In a scam, this is the victim letting the caller in</td></tr>
-                                <tr><td class="p-2">Token</td><td class="p-2">Logged in with a saved token from an earlier session, without typing the password again</td></tr>
-                                <tr><td class="p-2">REJECTED</td><td class="p-2">The connection was refused</td></tr>
+                                <tr><td class="p-2"><code>Incoming</code></td><td class="p-2">A connection into this machine. This file only lists incoming connections</td></tr>
+                                <tr><td class="p-2">Date and time</td><td class="p-2">When the session started, to the minute. Check it against the file's <code>$MFT</code> times (in UTC) to be sure of the time zone</td></tr>
+                                <tr><td class="p-2"><code>Passwd</code></td><td class="p-2">Logged in with the unattended access password, so nobody at the machine had to accept. The usual sign of a threat actor who set AnyDesk up to keep their access</td></tr>
+                                <tr><td class="p-2"><code>User</code></td><td class="p-2">Someone at the machine clicked Accept. In a scam, this is the victim letting the caller in</td></tr>
+                                <tr><td class="p-2"><code>Token</code></td><td class="p-2">Logged in with a saved token from an earlier session, without typing the password again</td></tr>
+                                <tr><td class="p-2"><code>REJECTED</code></td><td class="p-2">The connection was refused</td></tr>
                                 <tr><td class="p-2">The number</td><td class="p-2">The AnyDesk ID of the machine that connected in. The same ID on several machines in an incident points to the same attacker, and it can be searched for in the other AnyDesk logs</td></tr>
                             </table>
                         </div>
                         <h2>Important AnyDesk files</h2>
                         <div class="description mb-3">
-                            <p class="m-0">ProgramData means C:\ProgramData\AnyDesk, used when AnyDesk is installed as a service. AppData means C:\Users\[user]\AppData\Roaming\AnyDesk, used by each user who ran it, including in portable mode. A portable copy keeps all of its files in AppData.</p>
+                            <p class="m-0"><code>ProgramData</code> means <code>C:\ProgramData\AnyDesk</code>, used when AnyDesk is installed as a service. <code>AppData</code> means <code>C:\Users\[user]\AppData\Roaming\AnyDesk</code>, used by each user who ran it, including in portable mode. A portable copy keeps all of its files in <code>AppData</code>.</p>
                         </div>
                         <div class="table-responsive mb-3">
                             <table class="table-bordered border w-100">
@@ -387,37 +387,37 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Where</th>
                                     <th class="p-2">What it shows</th>
                                 </tr>
-                                <tr><td class="p-2">ad.trace</td><td class="p-2">AppData</td><td class="p-2">The log of the AnyDesk window a user ran. Search for "Logged in from" to find the connecting IP address and port, and "Client-ID" for the other side's AnyDesk ID. Lines with app.prepare_task and app.local_file_transfer show files being sent. The "External address" line is this machine's own public IP, not the attacker's. Each session is separated by a line of asterisks</td></tr>
-                                <tr><td class="p-2">ad_svc.trace</td><td class="p-2">ProgramData</td><td class="p-2">The log of the AnyDesk service, with the same "Logged in from" and Client-ID lines. AnyDesk's scheduled update checks also write to it, so a recent last modified time on this file doesn't mean someone connected</td></tr>
-                                <tr><td class="p-2">connection_trace.txt</td><td class="p-2">ProgramData, AppData</td><td class="p-2">Every incoming connection, with the time, how it was allowed and the other side's AnyDesk ID (see above)</td></tr>
-                                <tr><td class="p-2">file_transfer_trace.txt</td><td class="p-2">ProgramData, AppData</td><td class="p-2">Files uploaded and downloaded during a session, with their names and sizes, and whether each one finished or was cancelled. It can stay behind after AnyDesk is uninstalled</td></tr>
-                                <tr><td class="p-2">system.conf</td><td class="p-2">ProgramData, AppData</td><td class="p-2">Settings for this machine, including its own AnyDesk ID (ad.anynet.id) and alias (ad.anynet.alias). Needed to match this machine to IDs seen in other machines' logs</td></tr>
-                                <tr><td class="p-2">service.conf</td><td class="p-2">ProgramData, AppData</td><td class="p-2">When an unattended access password is set, its hash and salt are saved here (ad.anynet.pwd_hash and ad.anynet.pwd_salt). A password hash on a machine whose users never set one points to someone setting up a way back in, and the file's timestamps can show when</td></tr>
-                                <tr><td class="p-2">user.conf</td><td class="p-2">AppData</td><td class="p-2">The user's own AnyDesk settings, including the remote machines they connected to (ID, alias and name). On the attacker's side, ad.session.remote_browser_start_path is the folder they opened on the target in the file manager, which often contains a user name</td></tr>
-                                <tr><td class="p-2">chat\*.txt</td><td class="p-2">AppData</td><td class="p-2">Messages typed in the session chat</td></tr>
-                                <tr><td class="p-2">Event logs</td><td class="p-2">C:\Windows\System32\winevt\Logs</td><td class="p-2">The AnyDesk service being installed (System 7045) and its firewall rules (Firewall 2004). An AnyDesk session isn't a Remote Desktop logon: a password typed at the Windows sign-in screen through AnyDesk shows up as a type 2 (interactive) logon, as if the person were at the keyboard</td></tr>
+                                <tr><td class="p-2"><code>ad.trace</code></td><td class="p-2"><code>AppData</code></td><td class="p-2">The log of the AnyDesk window a user ran. Search for "<code>Logged in from</code>" to find the connecting IP address and port, and "<code>Client-ID</code>" for the other side's AnyDesk ID. Lines with <code>app.prepare_task</code> and <code>app.local_file_transfer</code> show files being sent. The "<code>External address</code>" line is this machine's own public IP, not the attacker's. Each session is separated by a line of asterisks</td></tr>
+                                <tr><td class="p-2"><code>ad_svc.trace</code></td><td class="p-2"><code>ProgramData</code></td><td class="p-2">The log of the AnyDesk service, with the same "<code>Logged in from</code>" and <code>Client-ID</code> lines. AnyDesk's scheduled update checks also write to it, so a recent last modified time on this file doesn't mean someone connected</td></tr>
+                                <tr><td class="p-2"><code>connection_trace.txt</code></td><td class="p-2"><code>ProgramData</code>, <code>AppData</code></td><td class="p-2">Every incoming connection, with the time, how it was allowed and the other side's AnyDesk ID (see above)</td></tr>
+                                <tr><td class="p-2"><code>file_transfer_trace.txt</code></td><td class="p-2"><code>ProgramData</code>, <code>AppData</code></td><td class="p-2">Files uploaded and downloaded during a session, with their names and sizes, and whether each one finished or was cancelled. It can stay behind after AnyDesk is uninstalled</td></tr>
+                                <tr><td class="p-2"><code>system.conf</code></td><td class="p-2"><code>ProgramData</code>, <code>AppData</code></td><td class="p-2">Settings for this machine, including its own AnyDesk ID (<code>ad.anynet.id</code>) and alias (<code>ad.anynet.alias</code>). Needed to match this machine to IDs seen in other machines' logs</td></tr>
+                                <tr><td class="p-2"><code>service.conf</code></td><td class="p-2"><code>ProgramData</code>, <code>AppData</code></td><td class="p-2">When an unattended access password is set, its hash and salt are saved here (<code>ad.anynet.pwd_hash</code> and <code>ad.anynet.pwd_salt</code>). A password hash on a machine whose users never set one points to someone setting up a way back in, and the file's timestamps can show when</td></tr>
+                                <tr><td class="p-2"><code>user.conf</code></td><td class="p-2"><code>AppData</code></td><td class="p-2">The user's own AnyDesk settings, including the remote machines they connected to (ID, alias and name). On the attacker's side, <code>ad.session.remote_browser_start_path</code> is the folder they opened on the target in the file manager, which often contains a user name</td></tr>
+                                <tr><td class="p-2"><code>chat\*.txt</code></td><td class="p-2"><code>AppData</code></td><td class="p-2">Messages typed in the session chat</td></tr>
+                                <tr><td class="p-2">Event logs</td><td class="p-2"><code>C:\Windows\System32\winevt\Logs</code></td><td class="p-2">The AnyDesk service being installed (System 7045) and its firewall rules (Firewall 2004). An AnyDesk session isn't a Remote Desktop logon: a password typed at the Windows sign-in screen through AnyDesk shows up as a type 2 (interactive) logon, as if the person were at the keyboard</td></tr>
                             </table>
                         </div>
                         <pre class="light-mode">C:\&gt; kape.exe --tsource C: --tdest E:\Evidence --target AnyDesk</pre>
                         <div class="description mb-3">
-                            <p class="m-0">Collects all of the AnyDesk files from ProgramData and every user's AppData in one go.</p>
+                            <p class="m-0">Collects all of the AnyDesk files from <code>ProgramData</code> and every user's <code>AppData</code> in one go.</p>
                         </div>
                         <h2>If connection_trace.txt was deleted</h2>
                         <div class="description mb-3">
-                            <p class="m-0">Threat actors delete AnyDesk's logs to hide their access, but deleting a file doesn't remove it from the records NTFS keeps. Its $MFT entry stays (with InUse set to False) until a new file reuses it, and the USN Journal records the deletion.</p>
+                            <p class="m-0">Threat actors delete AnyDesk's logs to hide their access, but deleting a file doesn't remove it from the records NTFS keeps. Its <code>$MFT</code> entry stays (with <code>InUse</code> set to <code>False</code>) until a new file reuses it, and the USN Journal records the deletion.</p>
                         </div>
                         <div class="description mb-3">
                             <ol class="m-0">
-                                <li>In the mft.csv tab in Timeline Explorer, type connection_trace.txt under FileName in the filter row. Do the same for ad_svc.trace and ad.trace. ParentPath tells you whether it was the service's copy or a user's.</li>
+                                <li>In the <code>mft.csv</code> tab in Timeline Explorer, type <code>connection_trace.txt</code> under <code>FileName</code> in the filter row. Do the same for <code>ad_svc.trace</code> and <code>ad.trace</code>. <code>ParentPath</code> tells you whether it was the service's copy or a user's.</li>
                                 <li>Write down its timestamps (see the table below) and tag the row.</li>
-                                <li>In the usn.csv tab, filter Name for connection_trace.txt. FileCreate is when it was first written. Each DataExtend is AnyDesk adding a line, so it gives the time of each connection even though the file is gone. FileDelete gives the exact time it was deleted, which the $MFT doesn't record.</li>
-                                <li>Try to read what was in it. A file of up to about 700 bytes (around ten lines here) is stored inside its own $MFT entry, so the lines can survive deletion. MFTECmd's --de shows the entry's data, and --dr saves every file stored this way (see <a href="#resident-data">Recovering deleted logs from the $MFT</a>). If the file was bigger, its data was on the disk itself and needs carving instead.</li>
-                                <li>If it was deleted through Explorer, check the Recycle Bin: its $I file holds the original path and the time it was deleted.</li>
+                                <li>In the <code>usn.csv</code> tab, filter <code>Name</code> for <code>connection_trace.txt</code>. <code>FileCreate</code> is when it was first written. Each <code>DataExtend</code> is AnyDesk adding a line, so it gives the time of each connection even though the file is gone. <code>FileDelete</code> gives the exact time it was deleted, which the <code>$MFT</code> doesn't record.</li>
+                                <li>Try to read what was in it. A file of up to about 700 bytes (around ten lines here) is stored inside its own <code>$MFT</code> entry, so the lines can survive deletion. MFTECmd's <code>--de</code> shows the entry's data, and <code>--dr</code> saves every file stored this way (see <a href="#resident-data">Recovering deleted logs from the $MFT</a>). If the file was bigger, its data was on the disk itself and needs carving instead.</li>
+                                <li>If it was deleted through Explorer, check the Recycle Bin: its <code>$I</code> file holds the original path and the time it was deleted.</li>
                             </ol>
                         </div>
                         <pre class="light-mode">C:\&gt; MFTECmd.exe -f "E:\Evidence\C\$MFT" --csv "E:\Out" --dr</pre>
                         <div class="description mb-3">
-                            <p class="m-0">Saves every file small enough to sit inside the $MFT to E:\Out\Resident, named [EntryNumber]-[SequenceNumber]-[AttributeNumber]_[FileName].bin. Open the one for connection_trace.txt in a text editor.</p>
+                            <p class="m-0">Saves every file small enough to sit inside the <code>$MFT</code> to <code>E:\Out\Resident</code>, named <code>[EntryNumber]-[SequenceNumber]-[AttributeNumber]_[FileName].bin</code>. Open the one for <code>connection_trace.txt</code> in a text editor.</p>
                         </div>
                         <h5>What each timestamp can tell you</h5>
                         <div class="table-responsive mb-3">
@@ -426,15 +426,15 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Timestamp ($MFT column)</th>
                                     <th class="p-2">What it can tell you about connection_trace.txt</th>
                                 </tr>
-                                <tr><td class="p-2">Created (Created0x10)</td><td class="p-2">When the file was first written, usually at the first incoming connection. The best clue to when the threat actor first got in through AnyDesk</td></tr>
-                                <tr><td class="p-2">Last modified (LastModified0x10)</td><td class="p-2">When the last line was added: the most recent incoming connection before the file was deleted</td></tr>
-                                <tr><td class="p-2">Last record change (LastRecordChange0x10)</td><td class="p-2">When the $MFT entry itself last changed. A time later than Last modified means the file was changed in some other way after the last connection, such as renamed, moved or timestomped</td></tr>
-                                <tr><td class="p-2">Last access (LastAccess0x10)</td><td class="p-2">When the file was last read, such as an attacker opening it to see what was logged before deleting it. Use it with care: Windows can be set not to update it, and it can be up to an hour late</td></tr>
-                                <tr><td class="p-2">The 0x30 versions (Created0x30 and so on)</td><td class="p-2">Set when the file is created, renamed or moved, and much harder to fake. If they disagree with the 0x10 times, check SI&lt;FN for timestomping</td></tr>
+                                <tr><td class="p-2">Created (<code>Created0x10</code>)</td><td class="p-2">When the file was first written, usually at the first incoming connection. The best clue to when the threat actor first got in through AnyDesk</td></tr>
+                                <tr><td class="p-2">Last modified (<code>LastModified0x10</code>)</td><td class="p-2">When the last line was added: the most recent incoming connection before the file was deleted</td></tr>
+                                <tr><td class="p-2">Last record change (<code>LastRecordChange0x10</code>)</td><td class="p-2">When the <code>$MFT</code> entry itself last changed. A time later than Last modified means the file was changed in some other way after the last connection, such as renamed, moved or timestomped</td></tr>
+                                <tr><td class="p-2">Last access (<code>LastAccess0x10</code>)</td><td class="p-2">When the file was last read, such as an attacker opening it to see what was logged before deleting it. Use it with care: Windows can be set not to update it, and it can be up to an hour late</td></tr>
+                                <tr><td class="p-2">The <code>0x30</code> versions (<code>Created0x30</code> and so on)</td><td class="p-2">Set when the file is created, renamed or moved, and much harder to fake. If they disagree with the <code>0x10</code> times, check <code>SI&lt;FN</code> for timestomping</td></tr>
                             </table>
                         </div>
                         <div class="description">
-                            <p class="m-0">Line these times up with the rest of the timeline: when AnyDesk.exe appeared on the disk, the 7045 service install, the logons in the Security log, and files created around the same minutes in the USN Journal. Together they show when the threat actor first got in and what they did while connected.</p>
+                            <p class="m-0">Line these times up with the rest of the timeline: when <code>AnyDesk.exe</code> appeared on the disk, the 7045 service install, the logons in the Security log, and files created around the same minutes in the USN Journal. Together they show when the threat actor first got in and what they did while connected.</p>
                         </div>
                     </div>
                 </div>
@@ -444,7 +444,7 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                 <div class="component-container">
                     <div class="m-0 p-4">
                         <div class="description mb-3">
-                            <p class="m-0">Brave, Chrome and Edge are all built on Chromium, so they keep the same files in their User Data folder. When someone clears their browsing or download history with Clear browsing data (Ctrl+Shift+Delete, or the link on the History page), the entries are removed from the History database, which is what the History and Downloads pages show. But the Preferences file in the same profile folder keeps a record of the change: which kinds of data were cleared, and over what time range.</p>
+                            <p class="m-0">Brave, Chrome and Edge are all built on Chromium, so they keep the same files in their <code>User Data</code> folder. When someone clears their browsing or download history with Clear browsing data (Ctrl+Shift+Delete, or the link on the History page), the entries are removed from the <code>History</code> database, which is what the History and Downloads pages show. But the <code>Preferences</code> file in the same profile folder keeps a record of the change: which kinds of data were cleared, and over what time range.</p>
                         </div>
                         <h5>Where the Preferences file is</h5>
                         <div class="table-responsive mb-3">
@@ -453,16 +453,16 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Browser</th>
                                     <th class="p-2">Path</th>
                                 </tr>
-                                <tr><td class="p-2">Brave</td><td class="p-2">C:\Users\[user]\AppData\Local\BraveSoftware\Brave-Browser\User Data\Default\Preferences</td></tr>
-                                <tr><td class="p-2">Chrome</td><td class="p-2">C:\Users\[user]\AppData\Local\Google\Chrome\User Data\Default\Preferences</td></tr>
-                                <tr><td class="p-2">Edge</td><td class="p-2">C:\Users\[user]\AppData\Local\Microsoft\Edge\User Data\Default\Preferences</td></tr>
+                                <tr><td class="p-2">Brave</td><td class="p-2"><code>C:\Users\[user]\AppData\Local\BraveSoftware\Brave-Browser\User Data\Default\Preferences</code></td></tr>
+                                <tr><td class="p-2">Chrome</td><td class="p-2"><code>C:\Users\[user]\AppData\Local\Google\Chrome\User Data\Default\Preferences</code></td></tr>
+                                <tr><td class="p-2">Edge</td><td class="p-2"><code>C:\Users\[user]\AppData\Local\Microsoft\Edge\User Data\Default\Preferences</code></td></tr>
                             </table>
                         </div>
                         <div class="description mb-3">
                             <ul class="list">
-                                <li>The file is called Preferences, with no extension. It's JSON on a single line: open a copy in VS Code and press Shift+Alt+F to lay it out, then search for clear_data</li>
-                                <li>Default is the first profile. Other profiles are in folders named Profile 1, Profile 2 and so on, each with its own Preferences file</li>
-                                <li>The History file in the same folder is the SQLite database behind the History and Downloads pages</li>
+                                <li>The file is called <code>Preferences</code>, with no extension. It's JSON on a single line: open a copy in VS Code and press Shift+Alt+F to lay it out, then search for <code>clear_data</code></li>
+                                <li><code>Default</code> is the first profile. Other profiles are in folders named <code>Profile 1</code>, <code>Profile 2</code> and so on, each with its own <code>Preferences</code> file</li>
+                                <li>The <code>History</code> file in the same folder is the SQLite database behind the History and Downloads pages</li>
                             </ul>
                         </div>
                         <h5>What to look for</h5>
@@ -472,16 +472,16 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Setting in Preferences</th>
                                     <th class="p-2">What it tells you</th>
                                 </tr>
-                                <tr><td class="p-2">browser.clear_data.browsing_history</td><td class="p-2">true if Browsing history was ticked the last time data was cleared</td></tr>
-                                <tr><td class="p-2">browser.clear_data.download_history</td><td class="p-2">true if Download history was ticked. Clearing it empties the Downloads page, but not the downloaded files themselves</td></tr>
-                                <tr><td class="p-2">browser.clear_data.cookies, .cache, .passwords, .form_data</td><td class="p-2">The other kinds of data that were ticked</td></tr>
-                                <tr><td class="p-2">browser.clear_data.time_period</td><td class="p-2">The time range picked: 0 last hour, 1 last 24 hours, 2 last 7 days, 3 last 4 weeks, 4 all time, 6 last 15 minutes. A short range such as the last hour is a sign of someone hiding something specific</td></tr>
-                                <tr><td class="p-2">download.default_directory</td><td class="p-2">Where downloads are saved, if it was changed from the Downloads folder</td></tr>
-                                <tr><td class="p-2">savefile.default_directory</td><td class="p-2">The last folder picked when the browser asked where to save a download</td></tr>
+                                <tr><td class="p-2"><code>browser.clear_data.browsing_history</code></td><td class="p-2"><code>true</code> if Browsing history was ticked the last time data was cleared</td></tr>
+                                <tr><td class="p-2"><code>browser.clear_data.download_history</code></td><td class="p-2"><code>true</code> if Download history was ticked. Clearing it empties the Downloads page, but not the downloaded files themselves</td></tr>
+                                <tr><td class="p-2"><code>browser.clear_data.cookies</code>, <code>.cache</code>, <code>.passwords</code>, <code>.form_data</code></td><td class="p-2">The other kinds of data that were ticked</td></tr>
+                                <tr><td class="p-2"><code>browser.clear_data.time_period</code></td><td class="p-2">The time range picked: <code>0</code> last hour, <code>1</code> last 24 hours, <code>2</code> last 7 days, <code>3</code> last 4 weeks, <code>4</code> all time, <code>6</code> last 15 minutes. A short range such as the last hour is a sign of someone hiding something specific</td></tr>
+                                <tr><td class="p-2"><code>download.default_directory</code></td><td class="p-2">Where downloads are saved, if it was changed from the Downloads folder</td></tr>
+                                <tr><td class="p-2"><code>savefile.default_directory</code></td><td class="p-2">The last folder picked when the browser asked where to save a download</td></tr>
                             </table>
                         </div>
                         <div class="description">
-                            <p class="m-0">The browser remembers these choices for the next time, so they show what was picked the last time data was cleared, not when. For when, check the History file's timestamps and its USN Journal entries for that moment, and look for downloaded files that are still on disk but missing from the Downloads page. Times stored inside Chromium's files are in WebKit time (microseconds since 1 January 1601, UTC), which Eric Zimmerman's TimeApp can convert.</p>
+                            <p class="m-0">The browser remembers these choices for the next time, so they show what was picked the last time data was cleared, not when. For when, check the <code>History</code> file's timestamps and its USN Journal entries for that moment, and look for downloaded files that are still on disk but missing from the Downloads page. Times stored inside Chromium's files are in WebKit time (microseconds since 1 January 1601, UTC), which Eric Zimmerman's TimeApp can convert.</p>
                         </div>
                     </div>
                 </div>
@@ -491,7 +491,7 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                 <div class="component-container">
                     <div class="m-0 p-4">
                         <div class="description mb-3">
-                            <p class="m-0">The second lesson: Windows also records what happens on the machine in its event logs. Each log is an .evtx file in C:\Windows\System32\winevt\Logs\. A log's file name is its name in Event Viewer with the / changed to %4, so Microsoft-Windows-TaskScheduler/Operational is saved as Microsoft-Windows-TaskScheduler%4Operational.evtx. Each stage of an attack leaves traces in a different log, so knowing what each one records tells you where to look.</p>
+                            <p class="m-0">The second lesson: Windows also records what happens on the machine in its event logs. Each log is an <code>.evtx</code> file in <code>C:\Windows\System32\winevt\Logs\</code>. A log's file name is its name in Event Viewer with the <code>/</code> changed to <code>%4</code>, so <code>Microsoft-Windows-TaskScheduler/Operational</code> is saved as <code>Microsoft-Windows-TaskScheduler%4Operational.evtx</code>. Each stage of an attack leaves traces in a different log, so knowing what each one records tells you where to look.</p>
                         </div>
                         <h2>Security.evtx</h2>
                         <div class="description mb-3">
@@ -505,9 +505,9 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Why it matters</th>
                                 </tr>
                                 <tr><td class="p-2">4624</td><td class="p-2">Successful logon</td><td class="p-2">The Logon Type says how the account got in (see the list below), and the source IP says where from</td></tr>
-                                <tr><td class="p-2">4625</td><td class="p-2">Failed logon</td><td class="p-2">Many from one source in a short time is brute force. One or two each across many accounts is password spraying. Sub Status 0xC000006A is a wrong password, 0xC0000064 a user name that doesn't exist</td></tr>
+                                <tr><td class="p-2">4625</td><td class="p-2">Failed logon</td><td class="p-2">Many from one source in a short time is brute force. One or two each across many accounts is password spraying. Sub Status <code>0xC000006A</code> is a wrong password, <code>0xC0000064</code> a user name that doesn't exist</td></tr>
                                 <tr><td class="p-2">4634 / 4647</td><td class="p-2">Logoff / user started a logoff</td><td class="p-2">Match with the 4624 by its Logon ID to see how long the session lasted</td></tr>
-                                <tr><td class="p-2">4648</td><td class="p-2">Logon with explicit credentials</td><td class="p-2">Someone used another account's password, as runas does. Common in lateral movement with stolen passwords</td></tr>
+                                <tr><td class="p-2">4648</td><td class="p-2">Logon with explicit credentials</td><td class="p-2">Someone used another account's password, as <code>runas</code> does. Common in lateral movement with stolen passwords</td></tr>
                                 <tr><td class="p-2">4672</td><td class="p-2">Special privileges assigned to a new logon</td><td class="p-2">An admin-level account logged on. Comes right after the 4624 with the same Logon ID</td></tr>
                                 <tr><td class="p-2">4688</td><td class="p-2">A new process was created</td><td class="p-2">What ran and what started it. Needs Audit Process Creation turned on, and another policy setting to include the command line</td></tr>
                                 <tr><td class="p-2">4697</td><td class="p-2">A service was installed</td><td class="p-2">The Security log's record of a new service. Needs Security System Extension auditing</td></tr>
@@ -533,7 +533,7 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                 <li>5 -- Service: a service starting under that account</li>
                                 <li>7 -- Unlock: the screen was unlocked</li>
                                 <li>8 -- NetworkCleartext: the password was sent in clear text, as with basic authentication on IIS</li>
-                                <li>9 -- NewCredentials: runas /netonly. Pass-the-hash with Mimikatz's sekurlsa::pth also shows up as type 9</li>
+                                <li>9 -- NewCredentials: <code>runas /netonly</code>. Pass-the-hash with Mimikatz's <code>sekurlsa::pth</code> also shows up as type 9</li>
                                 <li>10 -- RemoteInteractive: Remote Desktop</li>
                                 <li>11 -- CachedInteractive: logged on with cached domain credentials, without reaching a domain controller</li>
                             </ul>
@@ -549,9 +549,9 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">What it means</th>
                                     <th class="p-2">Why it matters</th>
                                 </tr>
-                                <tr><td class="p-2">7045</td><td class="p-2">A service was installed</td><td class="p-2">Persistence, and the classic trace PsExec and similar tools leave on the machine they connect to: a service named PSEXESVC, or a random name that runs a command</td></tr>
+                                <tr><td class="p-2">7045</td><td class="p-2">A service was installed</td><td class="p-2">Persistence, and the classic trace PsExec and similar tools leave on the machine they connect to: a service named <code>PSEXESVC</code>, or a random name that runs a command</td></tr>
                                 <tr><td class="p-2">7036</td><td class="p-2">A service started or stopped</td><td class="p-2">When a service was running</td></tr>
-                                <tr><td class="p-2">7040</td><td class="p-2">A service's start type changed</td><td class="p-2">Such as an attacker setting a security service to Disabled</td></tr>
+                                <tr><td class="p-2">7040</td><td class="p-2">A service's start type changed</td><td class="p-2">Such as an attacker setting a security service to <code>Disabled</code></td></tr>
                                 <tr><td class="p-2">7034</td><td class="p-2">A service ended unexpectedly</td><td class="p-2">A crash, or a service being killed</td></tr>
                                 <tr><td class="p-2">6005 / 6006</td><td class="p-2">Event log service started / stopped</td><td class="p-2">Boot and clean shutdown times</td></tr>
                                 <tr><td class="p-2">6008</td><td class="p-2">Unexpected shutdown</td><td class="p-2">A crash, a power cut or a forced restart</td></tr>
@@ -572,7 +572,7 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                 </tr>
                                 <tr><td class="p-2">1000 / 1002</td><td class="p-2">A program crashed / stopped responding</td><td class="p-2">A crash in a browser, Office or a server program can be a failed exploit</td></tr>
                                 <tr><td class="p-2">1001</td><td class="p-2">Windows Error Reporting</td><td class="p-2">More detail on the crash, including the module that failed</td></tr>
-                                <tr><td class="p-2">1033 / 11707</td><td class="p-2">Windows Installer installed a product</td><td class="p-2">Software installed from an .msi, such as a remote access tool an attacker set up</td></tr>
+                                <tr><td class="p-2">1033 / 11707</td><td class="p-2">Windows Installer installed a product</td><td class="p-2">Software installed from an <code>.msi</code>, such as a remote access tool an attacker set up</td></tr>
                                 <tr><td class="p-2">20225 / 20226</td><td class="p-2">VPN connection made / ended (RasClient)</td><td class="p-2">When the machine was on a VPN</td></tr>
                                 <tr><td class="p-2">Varies</td><td class="p-2">Antivirus detections</td><td class="p-2">Many antivirus products log here instead of in a log of their own</td></tr>
                             </table>
@@ -589,17 +589,17 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Task Category</th>
                                     <th class="p-2">What it records</th>
                                 </tr>
-                                <tr><td class="p-2">Security.evtx</td><td class="p-2">1102</td><td class="p-2">Log clear</td><td class="p-2">The audit log was cleared. It's the first event left in the cleared Security log, and it names the account that cleared it, with its domain and Logon ID</td></tr>
-                                <tr><td class="p-2">System.evtx</td><td class="p-2">104</td><td class="p-2">Log clear</td><td class="p-2">Another log was cleared, such as System, Application or Windows PowerShell. It names the log (Channel) and the account that cleared it</td></tr>
+                                <tr><td class="p-2"><code>Security.evtx</code></td><td class="p-2">1102</td><td class="p-2">Log clear</td><td class="p-2">The audit log was cleared. It's the first event left in the cleared Security log, and it names the account that cleared it, with its domain and Logon ID</td></tr>
+                                <tr><td class="p-2"><code>System.evtx</code></td><td class="p-2">104</td><td class="p-2">Log clear</td><td class="p-2">Another log was cleared, such as System, Application or Windows PowerShell. It names the log (<code>Channel</code>) and the account that cleared it</td></tr>
                             </table>
                         </div>
                         <div class="description mb-3">
                             <ul class="list">
-                                <li>Clearing from Event Viewer, with wevtutil cl or with PowerShell's Clear-EventLog all create these events</li>
+                                <li>Clearing from Event Viewer, with <code>wevtutil cl</code> or with PowerShell's <code>Clear-EventLog</code> all create these events</li>
                                 <li>Match the Logon ID in 1102 with the 4624 logon that has the same ID, to find how and from where that account logged on</li>
                                 <li>Several 104 events within a few seconds of each other usually means a script cleared every log in one go</li>
                                 <li>No 1102 or 104 doesn't prove nothing was removed. An attacker can stop the logging service first (Security 1100), or use a tool that deletes single events, which leaves gaps in the record numbers and times instead</li>
-                                <li>Run EvtxECmd with --rr to recover records left behind in the cleared log, and check what happened in the minutes before the clear in sources that weren't cleared: the USN Journal, the other event logs, Sysmon and the AnyDesk logs</li>
+                                <li>Run EvtxECmd with <code>--rr</code> to recover records left behind in the cleared log, and check what happened in the minutes before the clear in sources that weren't cleared: the USN Journal, the other event logs, Sysmon and the AnyDesk logs</li>
                             </ul>
                         </div>
                     </div>
@@ -610,11 +610,11 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                 <div class="component-container">
                     <div class="m-0 p-4">
                         <div class="description mb-3">
-                            <p class="m-0">In Event Viewer, most of these are under Applications and Services Logs &gt; Microsoft &gt; Windows, named Microsoft-Windows-[name]/Operational. Several are off by default (marked below), so they only help if someone turned them on before the incident.</p>
+                            <p class="m-0">In Event Viewer, most of these are under Applications and Services Logs &gt; Microsoft &gt; Windows, named <code>Microsoft-Windows-[name]/Operational</code>. Several are off by default (marked below), so they only help if someone turned them on before the incident.</p>
                         </div>
                         <h2>Sysmon</h2>
                         <div class="description mb-3">
-                            <p class="m-0">Sysmon is a free Microsoft Sysinternals tool, so its log (Microsoft-Windows-Sysmon/Operational) is only there if someone installed it. Where it is, it's the most detailed source on the machine. What it records depends on its configuration file.</p>
+                            <p class="m-0">Sysmon is a free Microsoft Sysinternals tool, so its log (<code>Microsoft-Windows-Sysmon/Operational</code>) is only there if someone installed it. Where it is, it's the most detailed source on the machine. What it records depends on its configuration file.</p>
                         </div>
                         <div class="table-responsive mb-3">
                             <table class="table-bordered border w-100">
@@ -624,10 +624,10 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                 </tr>
                                 <tr><td class="p-2">1</td><td class="p-2">Process created, with the full command line, file hashes and the parent process</td></tr>
                                 <tr><td class="p-2">3</td><td class="p-2">Network connection, with the process that made it</td></tr>
-                                <tr><td class="p-2">8</td><td class="p-2">CreateRemoteThread: one process starting a thread inside another, a sign of code injection</td></tr>
-                                <tr><td class="p-2">10</td><td class="p-2">Process access, such as a tool opening lsass.exe to dump passwords</td></tr>
+                                <tr><td class="p-2">8</td><td class="p-2"><code>CreateRemoteThread</code>: one process starting a thread inside another, a sign of code injection</td></tr>
+                                <tr><td class="p-2">10</td><td class="p-2">Process access, such as a tool opening <code>lsass.exe</code> to dump passwords</td></tr>
                                 <tr><td class="p-2">11</td><td class="p-2">File created</td></tr>
-                                <tr><td class="p-2">12 / 13 / 14</td><td class="p-2">Registry key created or deleted / value set / key renamed. Covers Run keys and other registry persistence</td></tr>
+                                <tr><td class="p-2">12 / 13 / 14</td><td class="p-2">Registry key created or deleted / value set / key renamed. Covers <code>Run</code> keys and other registry persistence</td></tr>
                                 <tr><td class="p-2">15</td><td class="p-2">Alternate data stream created, such as the Mark of the Web on a download, or data hidden in a stream</td></tr>
                                 <tr><td class="p-2">17 / 18</td><td class="p-2">Named pipe created / connected. Cobalt Strike and PsExec both use named pipes</td></tr>
                                 <tr><td class="p-2">22</td><td class="p-2">DNS lookup, with the process that made it</td></tr>
@@ -644,12 +644,12 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Event IDs</th>
                                     <th class="p-2">What it shows</th>
                                 </tr>
-                                <tr><td class="p-2">PowerShell/Operational</td><td class="p-2">4104, 4103</td><td class="p-2">4104 (script block logging): the code that actually ran, after it was decoded, so obfuscated and fileless attacks show up. 4103 (module logging): the commands run and their parameters. Both are off by default, but Windows logs script blocks it thinks are suspicious as 4104 warnings anyway</td></tr>
-                                <tr><td class="p-2">Windows PowerShell.evtx</td><td class="p-2">400, 403</td><td class="p-2">A PowerShell session started and ended. The HostApplication field shows the command line, such as powershell -enc followed by Base64. On by default</td></tr>
-                                <tr><td class="p-2">Shell-Core/Operational</td><td class="p-2">9707, 9708</td><td class="p-2">Programs started from the Run and RunOnce registry keys at logon, with the full command line (9707), and when they finished (9708)</td></tr>
+                                <tr><td class="p-2"><code>PowerShell/Operational</code></td><td class="p-2">4104, 4103</td><td class="p-2">4104 (script block logging): the code that actually ran, after it was decoded, so obfuscated and fileless attacks show up. 4103 (module logging): the commands run and their parameters. Both are off by default, but Windows logs script blocks it thinks are suspicious as 4104 warnings anyway</td></tr>
+                                <tr><td class="p-2"><code>Windows PowerShell.evtx</code></td><td class="p-2">400, 403</td><td class="p-2">A PowerShell session started and ended. The <code>HostApplication</code> field shows the command line, such as <code>powershell -enc</code> followed by Base64. On by default</td></tr>
+                                <tr><td class="p-2"><code>Shell-Core/Operational</code></td><td class="p-2">9707, 9708</td><td class="p-2">Programs started from the <code>Run</code> and <code>RunOnce</code> registry keys at logon, with the full command line (9707), and when they finished (9708)</td></tr>
                                 <tr><td class="p-2">AppLocker (EXE and DLL, MSI and Script)</td><td class="p-2">8003, 8004, 8006, 8007</td><td class="p-2">A program or script blocked (8004, 8007), or one that would have been blocked in audit mode (8003, 8006). Shows what an attacker tried to run. Only there when AppLocker is set up</td></tr>
-                                <tr><td class="p-2">CodeIntegrity/Operational</td><td class="p-2">3033, 3077</td><td class="p-2">DLLs and drivers that failed a signature check or were blocked by Windows Defender Application Control. Can point to a vulnerable driver loaded to switch off security software (BYOVD)</td></tr>
-                                <tr><td class="p-2">OAlerts (Microsoft Office Alerts.evtx)</td><td class="p-2">300</td><td class="p-2">The text of each prompt Office showed the user, such as a security warning, with the program and time. Helps tie a phishing document to the moment the user opened it</td></tr>
+                                <tr><td class="p-2"><code>CodeIntegrity/Operational</code></td><td class="p-2">3033, 3077</td><td class="p-2">DLLs and drivers that failed a signature check or were blocked by Windows Defender Application Control. Can point to a vulnerable driver loaded to switch off security software (BYOVD)</td></tr>
+                                <tr><td class="p-2">OAlerts (<code>Microsoft Office Alerts.evtx</code>)</td><td class="p-2">300</td><td class="p-2">The text of each prompt Office showed the user, such as a security warning, with the program and time. Helps tie a phishing document to the moment the user opened it</td></tr>
                             </table>
                         </div>
                         <h2>Persistence</h2>
@@ -660,10 +660,10 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Event IDs</th>
                                     <th class="p-2">What it shows</th>
                                 </tr>
-                                <tr><td class="p-2">TaskScheduler/Operational</td><td class="p-2">106, 140, 141, 200, 201</td><td class="p-2">A task registered (106), updated (140) or deleted (141), and its action started (200) and finished (201). A task deleted soon after it ran is an attacker cleaning up. Security 4698 has the task's command</td></tr>
-                                <tr><td class="p-2">WMI-Activity/Operational</td><td class="p-2">5861, 5857</td><td class="p-2">5861: a permanent WMI event subscription, which runs a command when something happens, such as at startup. A quiet persistence method that leaves nothing in the startup folder or Run keys. 5857: a WMI provider loaded</td></tr>
-                                <tr><td class="p-2">Bits-Client/Operational</td><td class="p-2">3, 59, 60</td><td class="p-2">Background Intelligent Transfer Service jobs created (3), and transfers started (59) and stopped (60), with the URL. Attackers use BITS to download payloads and to keep a foothold</td></tr>
-                                <tr><td class="p-2">AppXDeployment-Server/Operational</td><td class="p-2">Several</td><td class="p-2">App packages (.appx, .msix) installed, and where from. Fake installers packaged as MSIX have been used for initial access</td></tr>
+                                <tr><td class="p-2"><code>TaskScheduler/Operational</code></td><td class="p-2">106, 140, 141, 200, 201</td><td class="p-2">A task registered (106), updated (140) or deleted (141), and its action started (200) and finished (201). A task deleted soon after it ran is an attacker cleaning up. Security 4698 has the task's command</td></tr>
+                                <tr><td class="p-2"><code>WMI-Activity/Operational</code></td><td class="p-2">5861, 5857</td><td class="p-2">5861: a permanent WMI event subscription, which runs a command when something happens, such as at startup. A quiet persistence method that leaves nothing in the startup folder or <code>Run</code> keys. 5857: a WMI provider loaded</td></tr>
+                                <tr><td class="p-2"><code>Bits-Client/Operational</code></td><td class="p-2">3, 59, 60</td><td class="p-2">Background Intelligent Transfer Service jobs created (3), and transfers started (59) and stopped (60), with the URL. Attackers use BITS to download payloads and to keep a foothold</td></tr>
+                                <tr><td class="p-2"><code>AppXDeployment-Server/Operational</code></td><td class="p-2">Several</td><td class="p-2">App packages (<code>.appx</code>, <code>.msix</code>) installed, and where from. Fake installers packaged as MSIX have been used for initial access</td></tr>
                             </table>
                         </div>
                         <h2>Lateral movement and remote access</h2>
@@ -674,13 +674,13 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Event IDs</th>
                                     <th class="p-2">What it shows</th>
                                 </tr>
-                                <tr><td class="p-2">TerminalServices-RemoteConnectionManager/Operational</td><td class="p-2">1149</td><td class="p-2">A Remote Desktop connection authenticated, with the user and source IP. Logged on the machine being connected to</td></tr>
-                                <tr><td class="p-2">TerminalServices-LocalSessionManager/Operational</td><td class="p-2">21, 22, 24, 25</td><td class="p-2">A Remote Desktop session logged on (21), its desktop started (22), it disconnected (24) and reconnected (25), with the source IP</td></tr>
-                                <tr><td class="p-2">RemoteDesktopServices-RdpCoreTS/Operational</td><td class="p-2">131, 98</td><td class="p-2">131: a connection accepted, with the client's IP, logged before anyone signs in. Shows failed and scanning attempts too, and helps when the Security log was cleared</td></tr>
-                                <tr><td class="p-2">TerminalServices-RDPClient/Operational</td><td class="p-2">1024, 1102</td><td class="p-2">Outgoing Remote Desktop connections from this machine, with the destination's name (1024) and IP (1102). Shows where an attacker went next</td></tr>
-                                <tr><td class="p-2">WinRM/Operational</td><td class="p-2">6, 91, 168</td><td class="p-2">PowerShell Remoting and WinRM (Enter-PSSession, Invoke-Command, Evil-WinRM). 6 is on the machine connecting out, with the destination. 91 is on the machine receiving the session, and 168 has the user. There, Windows PowerShell 400 shows wsmprovhost.exe as the host application</td></tr>
-                                <tr><td class="p-2">SMBClient/Security, SMBServer/Security</td><td class="p-2">31001</td><td class="p-2">Failed logons to shared folders (31001, on the client). For shares that were opened, such as C$ and ADMIN$, use Security 5140 (share accessed) and 5145 (file in a share checked), which need File Share auditing</td></tr>
-                                <tr><td class="p-2">OpenSSH/Operational</td><td class="p-2">Several</td><td class="p-2">SSH logons to Windows, with the user and source IP. Only there if the OpenSSH server is installed</td></tr>
+                                <tr><td class="p-2"><code>TerminalServices-RemoteConnectionManager/Operational</code></td><td class="p-2">1149</td><td class="p-2">A Remote Desktop connection authenticated, with the user and source IP. Logged on the machine being connected to</td></tr>
+                                <tr><td class="p-2"><code>TerminalServices-LocalSessionManager/Operational</code></td><td class="p-2">21, 22, 24, 25</td><td class="p-2">A Remote Desktop session logged on (21), its desktop started (22), it disconnected (24) and reconnected (25), with the source IP</td></tr>
+                                <tr><td class="p-2"><code>RemoteDesktopServices-RdpCoreTS/Operational</code></td><td class="p-2">131, 98</td><td class="p-2">131: a connection accepted, with the client's IP, logged before anyone signs in. Shows failed and scanning attempts too, and helps when the Security log was cleared</td></tr>
+                                <tr><td class="p-2"><code>TerminalServices-RDPClient/Operational</code></td><td class="p-2">1024, 1102</td><td class="p-2">Outgoing Remote Desktop connections from this machine, with the destination's name (1024) and IP (1102). Shows where an attacker went next</td></tr>
+                                <tr><td class="p-2"><code>WinRM/Operational</code></td><td class="p-2">6, 91, 168</td><td class="p-2">PowerShell Remoting and WinRM (<code>Enter-PSSession</code>, <code>Invoke-Command</code>, Evil-WinRM). 6 is on the machine connecting out, with the destination. 91 is on the machine receiving the session, and 168 has the user. There, Windows PowerShell 400 shows <code>wsmprovhost.exe</code> as the host application</td></tr>
+                                <tr><td class="p-2"><code>SMBClient/Security</code>, <code>SMBServer/Security</code></td><td class="p-2">31001</td><td class="p-2">Failed logons to shared folders (31001, on the client). For shares that were opened, such as <code>C$</code> and <code>ADMIN$</code>, use Security 5140 (share accessed) and 5145 (file in a share checked), which need File Share auditing</td></tr>
+                                <tr><td class="p-2"><code>OpenSSH/Operational</code></td><td class="p-2">Several</td><td class="p-2">SSH logons to Windows, with the user and source IP. Only there if the OpenSSH server is installed</td></tr>
                             </table>
                         </div>
                         <h2>Defense evasion and tampering</h2>
@@ -691,9 +691,9 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Event IDs</th>
                                     <th class="p-2">What it shows</th>
                                 </tr>
-                                <tr><td class="p-2">Windows Defender/Operational</td><td class="p-2">1116, 1117, 1121, 5001, 5007, 5013</td><td class="p-2">Malware detected (1116) and the action taken (1117). An Attack Surface Reduction rule blocked something (1121). Real-time protection turned off (5001). Settings changed (5007), such as a new exclusion folder so the attacker's tools aren't scanned. Tamper Protection blocked a change (5013)</td></tr>
-                                <tr><td class="p-2">Windows Firewall With Advanced Security/Firewall</td><td class="p-2">2003, 2004, 2005, 2006, 2097, 2099, 2052</td><td class="p-2">A firewall rule added, changed or deleted: 2004, 2005 and 2006 on older builds, 2097, 2099 and 2052 on newer Windows 10 and 11. 2003: a profile setting changed, such as the firewall being turned off. Attackers open ports for remote access or command and control</td></tr>
-                                <tr><td class="p-2">Security-Mitigations/KernelMode and /UserMode</td><td class="p-2">Several</td><td class="p-2">Exploit Protection stepped in to stop something. A sign of an exploit attempt</td></tr>
+                                <tr><td class="p-2"><code>Windows Defender/Operational</code></td><td class="p-2">1116, 1117, 1121, 5001, 5007, 5013</td><td class="p-2">Malware detected (1116) and the action taken (1117). An Attack Surface Reduction rule blocked something (1121). Real-time protection turned off (5001). Settings changed (5007), such as a new exclusion folder so the attacker's tools aren't scanned. Tamper Protection blocked a change (5013)</td></tr>
+                                <tr><td class="p-2"><code>Windows Firewall With Advanced Security/Firewall</code></td><td class="p-2">2003, 2004, 2005, 2006, 2097, 2099, 2052</td><td class="p-2">A firewall rule added, changed or deleted: 2004, 2005 and 2006 on older builds, 2097, 2099 and 2052 on newer Windows 10 and 11. 2003: a profile setting changed, such as the firewall being turned off. Attackers open ports for remote access or command and control</td></tr>
+                                <tr><td class="p-2"><code>Security-Mitigations/KernelMode</code> and <code>/UserMode</code></td><td class="p-2">Several</td><td class="p-2">Exploit Protection stepped in to stop something. A sign of an exploit attempt</td></tr>
                             </table>
                         </div>
                         <div class="description mb-3">
@@ -710,15 +710,15 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Event IDs</th>
                                     <th class="p-2">What it shows</th>
                                 </tr>
-                                <tr><td class="p-2">Security (domain controller)</td><td class="p-2">4662</td><td class="p-2">An operation on a directory object. With the replication rights GUIDs (1131f6aa-... and 1131f6ad-...) and an account that isn't a domain controller, it's DCSync: copying password hashes by pretending to be a domain controller. Needs Directory Service Access auditing</td></tr>
-                                <tr><td class="p-2">Security (domain controller)</td><td class="p-2">4769</td><td class="p-2">A service ticket with Ticket Encryption Type 0x17 (RC4). Many from one user in a short time is Kerberoasting</td></tr>
+                                <tr><td class="p-2">Security (domain controller)</td><td class="p-2">4662</td><td class="p-2">An operation on a directory object. With the replication rights GUIDs (<code>1131f6aa-...</code> and <code>1131f6ad-...</code>) and an account that isn't a domain controller, it's DCSync: copying password hashes by pretending to be a domain controller. Needs Directory Service Access auditing</td></tr>
+                                <tr><td class="p-2">Security (domain controller)</td><td class="p-2">4769</td><td class="p-2">A service ticket with Ticket Encryption Type <code>0x17</code> (RC4). Many from one user in a short time is Kerberoasting</td></tr>
                                 <tr><td class="p-2">Security (domain controller)</td><td class="p-2">4768</td><td class="p-2">A ticket requested with Pre-Authentication Type 0, for an account that doesn't need pre-authentication. The target of AS-REP roasting</td></tr>
                                 <tr><td class="p-2">Security (domain controller)</td><td class="p-2">5136</td><td class="p-2">A directory object changed, such as a Group Policy Object or a group. Needs Directory Service Changes auditing</td></tr>
                                 <tr><td class="p-2">Security (certificate authority)</td><td class="p-2">4886, 4887</td><td class="p-2">A certificate requested (4886) and issued (4887). A request whose Subject Alternative Name names a different, more powerful user is AD CS abuse (ESC1)</td></tr>
-                                <tr><td class="p-2">Directory Service.evtx</td><td class="p-2">1644</td><td class="p-2">Expensive or inefficient LDAP searches, such as the ones BloodHound's SharpHound makes to map the domain. Off until Field Engineering diagnostic logging is set to 5</td></tr>
-                                <tr><td class="p-2">NTLM/Operational</td><td class="p-2">8001 to 8004</td><td class="p-2">Where NTLM is used, and by which accounts and machines. Helps find NTLM relay and downgrades to NTLMv1. Off until the Restrict NTLM audit policies are set</td></tr>
-                                <tr><td class="p-2">DNSServer/Audit, DNS Server analytical log</td><td class="p-2">Several</td><td class="p-2">Audit: DNS zones and records created, changed or deleted, such as a record pointed at an attacker's server. Analytical (off by default): every query the server answered, for finding command and control domains and DNS tunneling</td></tr>
-                                <tr><td class="p-2">CAPI2/Operational</td><td class="p-2">Several</td><td class="p-2">Certificate checks (off by default). Useful for code signing and certificate abuse cases</td></tr>
+                                <tr><td class="p-2"><code>Directory Service.evtx</code></td><td class="p-2">1644</td><td class="p-2">Expensive or inefficient LDAP searches, such as the ones BloodHound's SharpHound makes to map the domain. Off until Field Engineering diagnostic logging is set to 5</td></tr>
+                                <tr><td class="p-2"><code>NTLM/Operational</code></td><td class="p-2">8001 to 8004</td><td class="p-2">Where NTLM is used, and by which accounts and machines. Helps find NTLM relay and downgrades to NTLMv1. Off until the Restrict NTLM audit policies are set</td></tr>
+                                <tr><td class="p-2"><code>DNSServer/Audit</code>, DNS Server analytical log</td><td class="p-2">Several</td><td class="p-2">Audit: DNS zones and records created, changed or deleted, such as a record pointed at an attacker's server. Analytical (off by default): every query the server answered, for finding command and control domains and DNS tunneling</td></tr>
+                                <tr><td class="p-2"><code>CAPI2/Operational</code></td><td class="p-2">Several</td><td class="p-2">Certificate checks (off by default). Useful for code signing and certificate abuse cases</td></tr>
                             </table>
                         </div>
                         <h2>Network and location</h2>
@@ -729,9 +729,9 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Event IDs</th>
                                     <th class="p-2">What it shows</th>
                                 </tr>
-                                <tr><td class="p-2">DNS-Client/Operational</td><td class="p-2">3006, 3008</td><td class="p-2">Every DNS lookup the machine made (off by default). A lighter option than Sysmon 22, but without the process that asked</td></tr>
-                                <tr><td class="p-2">WLAN-AutoConfig/Operational</td><td class="p-2">8001, 8003</td><td class="p-2">Connected to (8001) and disconnected from (8003) a Wi-Fi network, with its SSID. Places a laptop at a location, or on a rogue access point</td></tr>
-                                <tr><td class="p-2">NetworkProfile/Operational</td><td class="p-2">10000, 10001</td><td class="p-2">Connected to and disconnected from a network, with its name</td></tr>
+                                <tr><td class="p-2"><code>DNS-Client/Operational</code></td><td class="p-2">3006, 3008</td><td class="p-2">Every DNS lookup the machine made (off by default). A lighter option than Sysmon 22, but without the process that asked</td></tr>
+                                <tr><td class="p-2"><code>WLAN-AutoConfig/Operational</code></td><td class="p-2">8001, 8003</td><td class="p-2">Connected to (8001) and disconnected from (8003) a Wi-Fi network, with its SSID. Places a laptop at a location, or on a rogue access point</td></tr>
+                                <tr><td class="p-2"><code>NetworkProfile/Operational</code></td><td class="p-2">10000, 10001</td><td class="p-2">Connected to and disconnected from a network, with its name</td></tr>
                             </table>
                         </div>
                         <h2>USB drives and mounted images</h2>
@@ -742,10 +742,10 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Event IDs</th>
                                     <th class="p-2">What it shows</th>
                                 </tr>
-                                <tr><td class="p-2">Partition/Diagnostic</td><td class="p-2">1006</td><td class="p-2">Each time a disk connects: its maker, model, serial number and size. The best single source for USB drives used to take data</td></tr>
-                                <tr><td class="p-2">Kernel-PnP/Configuration</td><td class="p-2">400, 410</td><td class="p-2">A device configured (400) and started (410), with its device ID</td></tr>
-                                <tr><td class="p-2">DriverFrameworks-UserMode/Operational</td><td class="p-2">2003, 2100</td><td class="p-2">Devices plugged in and removed (off by default)</td></tr>
-                                <tr><td class="p-2">VHDMP/Operational</td><td class="p-2">1, 2, 12</td><td class="p-2">A virtual disk mounted (1) and unmounted (2), and the type and path of the mounted file (12), including ISO and IMG files. Phishing emails carry ISO and IMG files because the files inside them used to skip the Mark of the Web</td></tr>
+                                <tr><td class="p-2"><code>Partition/Diagnostic</code></td><td class="p-2">1006</td><td class="p-2">Each time a disk connects: its maker, model, serial number and size. The best single source for USB drives used to take data</td></tr>
+                                <tr><td class="p-2"><code>Kernel-PnP/Configuration</code></td><td class="p-2">400, 410</td><td class="p-2">A device configured (400) and started (410), with its device ID</td></tr>
+                                <tr><td class="p-2"><code>DriverFrameworks-UserMode/Operational</code></td><td class="p-2">2003, 2100</td><td class="p-2">Devices plugged in and removed (off by default)</td></tr>
+                                <tr><td class="p-2"><code>VHDMP/Operational</code></td><td class="p-2">1, 2, 12</td><td class="p-2">A virtual disk mounted (1) and unmounted (2), and the type and path of the mounted file (12), including ISO and IMG files. Phishing emails carry ISO and IMG files because the files inside them used to skip the Mark of the Web</td></tr>
                             </table>
                         </div>
                         <h2>Unusual situations</h2>
@@ -756,10 +756,10 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                     <th class="p-2">Event IDs</th>
                                     <th class="p-2">What it shows</th>
                                 </tr>
-                                <tr><td class="p-2">Hyper-V-VMMS/Admin, Hyper-V-Worker/Admin</td><td class="p-2">Several</td><td class="p-2">Virtual machines created and started. Some ransomware groups have run the encryptor inside a VM so the host's antivirus can't see it. Ragnar Locker did this with VirtualBox, so look for a VirtualBox install as well</td></tr>
-                                <tr><td class="p-2">PrintService/Admin, PrintService/Operational</td><td class="p-2">316, 808, 307</td><td class="p-2">A printer driver added (316) and a plug-in failing to load (808), both traces of PrintNightmare exploits. Documents printed, with the name, user and printer (307, Operational, off by default), for insider cases</td></tr>
-                                <tr><td class="p-2">Diagnostics-Performance/Operational</td><td class="p-2">100, 200</td><td class="p-2">Boot (100) and shutdown (200) times and how long they took. Shows when the machine was in use</td></tr>
-                                <tr><td class="p-2">User Profile Service/Operational</td><td class="p-2">Several</td><td class="p-2">User profiles loaded at logon. An account's first logon creates its profile, so a new attacker-made account stands out</td></tr>
+                                <tr><td class="p-2"><code>Hyper-V-VMMS/Admin</code>, <code>Hyper-V-Worker/Admin</code></td><td class="p-2">Several</td><td class="p-2">Virtual machines created and started. Some ransomware groups have run the encryptor inside a VM so the host's antivirus can't see it. Ragnar Locker did this with VirtualBox, so look for a VirtualBox install as well</td></tr>
+                                <tr><td class="p-2"><code>PrintService/Admin</code>, <code>PrintService/Operational</code></td><td class="p-2">316, 808, 307</td><td class="p-2">A printer driver added (316) and a plug-in failing to load (808), both traces of PrintNightmare exploits. Documents printed, with the name, user and printer (307, Operational, off by default), for insider cases</td></tr>
+                                <tr><td class="p-2"><code>Diagnostics-Performance/Operational</code></td><td class="p-2">100, 200</td><td class="p-2">Boot (100) and shutdown (200) times and how long they took. Shows when the machine was in use</td></tr>
+                                <tr><td class="p-2"><code>User Profile Service/Operational</code></td><td class="p-2">Several</td><td class="p-2">User profiles loaded at logon. An account's first logon creates its profile, so a new attacker-made account stands out</td></tr>
                                 <tr><td class="p-2">Security</td><td class="p-2">4800, 4801</td><td class="p-2">Workstation locked and unlocked. Helps answer who was at the keyboard. Needs Other Logon/Logoff Events auditing</td></tr>
                             </table>
                         </div>
@@ -781,7 +781,7 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                 <tr><td class="p-2">Execution</td><td class="p-2">Security 4688, Sysmon 1, PowerShell 4104 and 400, AppLocker 8004, Shell-Core 9707</td></tr>
                                 <tr><td class="p-2">Persistence</td><td class="p-2">System 7045, Security 4697, 4698 and 4720, TaskScheduler 106, WMI-Activity 5861, Bits-Client 3, Sysmon 13</td></tr>
                                 <tr><td class="p-2">Privilege escalation</td><td class="p-2">Security 4672, 4728, 4732, 4756 and 4648</td></tr>
-                                <tr><td class="p-2">Credential access</td><td class="p-2">Sysmon 10 on lsass.exe, Security 4769 (RC4), 4768 (no pre-authentication), 4662 (DCSync), bursts of 4625</td></tr>
+                                <tr><td class="p-2">Credential access</td><td class="p-2">Sysmon 10 on <code>lsass.exe</code>, Security 4769 (RC4), 4768 (no pre-authentication), 4662 (DCSync), bursts of 4625</td></tr>
                                 <tr><td class="p-2">Lateral movement</td><td class="p-2">Security 4624 (types 3 and 10), 4648, 5140 and 5145. System 7045 on the target. WinRM 6 and 91. RDPClient 1024 on the source</td></tr>
                                 <tr><td class="p-2">Command and control, exfiltration</td><td class="p-2">Sysmon 3 and 22, DNS-Client 3006, Bits-Client 59, Firewall 2004 and 2097, Partition 1006 for USB drives</td></tr>
                                 <tr><td class="p-2">Defense evasion and cleanup</td><td class="p-2">Security 1102, 1100, 4719 and 4616. System 104 and 7040. Defender 5001 and 5007. TaskScheduler 141</td></tr>
@@ -797,7 +797,7 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                 <li>4688 needs Audit Process Creation, plus the "Include command line in process creation events" policy to show the command line</li>
                                 <li>PowerShell script block logging (4104) and module logging (4103) need a group policy</li>
                                 <li>Sysmon has to be installed, with a configuration file</li>
-                                <li>Off by default: DNS-Client, CAPI2, PrintService/Operational, DriverFrameworks-UserMode, NTLM auditing, Directory Service diagnostics and DNS Server analytical logging</li>
+                                <li>Off by default: DNS-Client, CAPI2, <code>PrintService/Operational</code>, DriverFrameworks-UserMode, NTLM auditing, Directory Service diagnostics and DNS Server analytical logging</li>
                                 <li>A log that's empty or missing is a finding in itself: either it was never turned on, or someone turned it off or cleared it</li>
                             </ul>
                         </div>
@@ -816,33 +816,33 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                         </div>
                         <pre class="light-mode">C:\&gt; auditpol /set /subcategory:"Process Creation" /success:enable</pre>
                         <div class="description mb-3">
-                            <p class="m-0">Turns on 4688. auditpol /get /category:* lists everything that's audited now.</p>
+                            <p class="m-0">Turns on 4688. <code>auditpol /get /category:*</code> lists everything that's audited now.</p>
                         </div>
                         <h2>EvtxECmd</h2>
                         <div class="description mb-3">
-                            <p class="m-0">The same workflow as the $MFT: collect the logs, parse them to CSV, then filter in Timeline Explorer. EvtxECmd has a map for each common event ID that pulls the useful fields (user, IP, command line, service name) into the same few columns for every log, so all the logs fit in one CSV. KAPE's EventLogs target collects the whole Logs folder.</p>
+                            <p class="m-0">The same workflow as the <code>$MFT</code>: collect the logs, parse them to CSV, then filter in Timeline Explorer. EvtxECmd has a map for each common event ID that pulls the useful fields (user, IP, command line, service name) into the same few columns for every log, so all the logs fit in one CSV. KAPE's <code>EventLogs</code> target collects the whole <code>Logs</code> folder.</p>
                         </div>
                         <pre class="light-mode">C:\&gt; kape.exe --tsource C: --tdest E:\Evidence --target EventLogs</pre>
                         <pre class="light-mode">C:\&gt; EvtxECmd.exe -d "E:\Evidence\C\Windows\System32\winevt\Logs" --csv "E:\Out" --csvf evtx.csv</pre>
                         <h5>The following are the Arguments/Options that are widely used:</h5>
                         <div class="description mb-3">
                             <ul class="list">
-                                <li>-d [folder] -- parse every .evtx file in the folder and its subfolders. -f [file] parses one log</li>
-                                <li>--csv [folder] --csvf [name] -- where to save the CSV, and its name</li>
-                                <li>--inc [IDs] -- only these event IDs, such as --inc 4624,4625,4648,4672,7045,1102. --exc leaves them out instead</li>
-                                <li>--sd [date] / --ed [date] -- only events after / before this time, in UTC</li>
-                                <li>--rr -- also recover records left in the log's slack space and in chunks emptied when the log was cleared, marked in a Recovered column. Worth running when you find a 1102 or 104</li>
-                                <li>--vss -- also parse the logs in the drive's Volume Shadow Copies</li>
-                                <li>--sync -- download the latest maps first</li>
+                                <li><code>-d [folder]</code> -- parse every <code>.evtx</code> file in the folder and its subfolders. <code>-f [file]</code> parses one log</li>
+                                <li><code>--csv [folder] --csvf [name]</code> -- where to save the CSV, and its name</li>
+                                <li><code>--inc [IDs]</code> -- only these event IDs, such as <code>--inc 4624,4625,4648,4672,7045,1102</code>. <code>--exc</code> leaves them out instead</li>
+                                <li><code>--sd [date]</code> / <code>--ed [date]</code> -- only events after / before this time, in UTC</li>
+                                <li><code>--rr</code> -- also recover records left in the log's slack space and in chunks emptied when the log was cleared, marked in a <code>Recovered</code> column. Worth running when you find a 1102 or 104</li>
+                                <li><code>--vss</code> -- also parse the logs in the drive's Volume Shadow Copies</li>
+                                <li><code>--sync</code> -- download the latest maps first</li>
                             </ul>
                         </div>
                         <h5>In Timeline Explorer</h5>
                         <div class="description mb-3">
                             <ul class="list">
-                                <li>Group by Channel, then EventId, to see which logs and events are in the file and how many of each</li>
-                                <li>MapDescription says what each event means in words. PayloadData1 to PayloadData6 hold the fields the map pulled out, such as the logon type, source IP or service path, and change from one event ID to the next</li>
-                                <li>Filter EventId for the IDs above, and UserName or RemoteHost for an account or IP you're following</li>
-                                <li>Sort by TimeCreated to put events from every log in one timeline. It's in UTC, like the USN Journal, so the two line up: a 7045 service install a second after an exe appears in the journal ties them together</li>
+                                <li>Group by <code>Channel</code>, then <code>EventId</code>, to see which logs and events are in the file and how many of each</li>
+                                <li><code>MapDescription</code> says what each event means in words. <code>PayloadData1</code> to <code>PayloadData6</code> hold the fields the map pulled out, such as the logon type, source IP or service path, and change from one event ID to the next</li>
+                                <li>Filter <code>EventId</code> for the IDs above, and <code>UserName</code> or <code>RemoteHost</code> for an account or IP you're following</li>
+                                <li>Sort by <code>TimeCreated</code> to put events from every log in one timeline. It's in UTC, like the USN Journal, so the two line up: a 7045 service install a second after an exe appears in the journal ties them together</li>
                             </ul>
                         </div>
                         <h5>Querying a live machine with PowerShell</h5>
@@ -856,7 +856,7 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                         </div>
                         <h2>Hayabusa and Chainsaw</h2>
                         <div class="description">
-                            <p class="m-0">Both run detection rules (Sigma rules, plus their own) over a folder of .evtx files and list the hits on a timeline. They're faster for a first pass over many machines. EvtxECmd and Timeline Explorer are better for reading the detail once you know where to look.</p>
+                            <p class="m-0">Both run detection rules (Sigma rules, plus their own) over a folder of <code>.evtx</code> files and list the hits on a timeline. They're faster for a first pass over many machines. EvtxECmd and Timeline Explorer are better for reading the detail once you know where to look.</p>
                         </div>
                         <p class="pt-3"> Link to Documentation: <a
                                 href="https://github.com/EricZimmerman/evtx">https://github.com/EricZimmerman/evtx</a>
@@ -873,7 +873,7 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                 <li>MFTECmd: <a href="https://github.com/EricZimmerman/MFTECmd">https://github.com/EricZimmerman/MFTECmd</a></li>
                                 <li>Timeline Explorer: <a href="https://download.ericzimmermanstools.com/net/TimelineExplorer.zip">https://download.ericzimmermanstools.com/net/TimelineExplorer.zip</a></li>
                                 <li>.NET 10 Desktop Runtime, which Timeline Explorer needs: <a href="https://dotnet.microsoft.com/en-us/download/dotnet/10.0">https://dotnet.microsoft.com/en-us/download/dotnet/10.0</a></li>
-                                <li>All of Eric Zimmerman's tools, including Get-ZimmermanTools, which downloads and updates them all: <a href="https://ericzimmerman.github.io/">https://ericzimmerman.github.io/</a></li>
+                                <li>All of Eric Zimmerman's tools, including <code>Get-ZimmermanTools</code>, which downloads and updates them all: <a href="https://ericzimmerman.github.io/">https://ericzimmerman.github.io/</a></li>
                                 <li>KAPE documentation: <a href="https://ericzimmerman.github.io/KapeDocs/">https://ericzimmerman.github.io/KapeDocs/</a></li>
                                 <li>EvtxECmd: <a href="https://github.com/EricZimmerman/evtx">https://github.com/EricZimmerman/evtx</a></li>
                                 <li>Sysmon: <a href="https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon">https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon</a></li>
@@ -881,7 +881,7 @@ Incoming    2026-03-14, 21:40    Token     512834907    512834907</pre>
                                 <li>Chainsaw: <a href="https://github.com/WithSecureLabs/chainsaw">https://github.com/WithSecureLabs/chainsaw</a></li>
                                 <li>Microsoft's list of events to monitor: <a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor">https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor</a></li>
                                 <li>Security event ID encyclopedia (Ultimate Windows Security): <a href="https://www.ultimatewindowssecurity.com/securitylog/encyclopedia/">https://www.ultimatewindowssecurity.com/securitylog/encyclopedia/</a></li>
-                                <li>fsutil usn: <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-usn">https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-usn</a></li>
+                                <li><code>fsutil usn</code>: <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-usn">https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-usn</a></li>
                                 <li>How MFTECmd works out old folder paths from the journal (NTFS Usnjrnl Rewind): <a href="https://cybercx.com.au/blog/ntfs-usnjrnl-rewind/">https://cybercx.com.au/blog/ntfs-usnjrnl-rewind/</a></li>
                             </ul>
                         </div>

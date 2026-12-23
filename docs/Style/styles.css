@@ -92,6 +92,19 @@ pre {
   overflow-wrap: break-word;
 }
 
+/* Commands, file names and settings mentioned in a sentence */
+code {
+  padding: 0.1em 0.35em;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background-color: var(--code);
+  color: var(--text);
+  /* Give each line its own box when a long command wraps */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  overflow-wrap: break-word;
+}
+
 /* The parts of a command you replace with your own values */
 .user-input {
   color: var(--input);

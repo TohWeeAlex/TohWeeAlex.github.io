@@ -44,9 +44,9 @@
 #search cve:2009 -s name
 #search type:exploit -s type -r</pre>
                     <ul>
-                        <li><strong>cve:[CVE number]</strong> -- search by Common Vulnerabilities and Exposures(CVE) number</li>
-                        <li><strong>platform:[OS name]</strong> -- search by OS name</li>
-                        <li><strong>type:[Module type] -- Searches the Module type according to the following types</strong>
+                        <li><strong><code>cve:[CVE number]</code></strong> -- search by Common Vulnerabilities and Exposures(CVE) number</li>
+                        <li><strong><code>platform:[OS name]</code></strong> -- search by OS name</li>
+                        <li><strong><code>type:[Module type]</code> -- Searches the Module type according to the following types</strong>
                         <ul class="list">
                             <li><strong>Auxiliary</strong>
                                 <ul>
@@ -78,13 +78,13 @@
                                     <li>Usually used with exploit module, this module changes the payload sent by the exploit module</li>
                                 </ul></li>
                         </ul></li>
-                        <li><strong>-h</strong> --Help banner</li>
-                        <li><strong>-I</strong> --Ignore the command if the only match has the same name as the search</li>
-                        <li><strong>-o [filename]</strong> --Send output to a file in csv format</li>
-                        <li><strong>-r [column]</strong> --Reverse the order of search results to descending order</li>
-                        <li><strong>-S [filter]</strong> --Regex pattern used to filter search results</li>
-                        <li><strong>-s [column]</strong> --Sort search results by the specified column in ascending order</li>
-                        <li><strong>-u</strong> --Use module if there is one result</li>
+                        <li><strong><code>-h</code></strong> --Help banner</li>
+                        <li><strong><code>-I</code></strong> --Ignore the command if the only match has the same name as the search</li>
+                        <li><strong><code>-o [filename]</code></strong> --Send output to a file in csv format</li>
+                        <li><strong><code>-r [column]</code></strong> --Reverse the order of search results to descending order</li>
+                        <li><strong><code>-S [filter]</code></strong> --Regex pattern used to filter search results</li>
+                        <li><strong><code>-s [column]</code></strong> --Sort search results by the specified column in ascending order</li>
+                        <li><strong><code>-u</code></strong> --Use module if there is one result</li>
 
                     </ul>
                 </div>
@@ -97,11 +97,11 @@
 #set LHOST [your IP address]
 #run</pre>
                     <ul>
-                        <li><strong>use</strong> -- select the module to work with</li>
-                        <li><strong>show options</strong> -- list the settings the module needs, and which ones are required</li>
-                        <li><strong>set RHOSTS</strong> -- the target machine</li>
-                        <li><strong>set LHOST</strong> -- your machine, for payloads that connect back to you</li>
-                        <li><strong>run</strong> -- launch the module (<strong>exploit</strong> does the same)</li>
+                        <li><strong><code>use</code></strong> -- select the module to work with</li>
+                        <li><strong><code>show options</code></strong> -- list the settings the module needs, and which ones are required</li>
+                        <li><strong><code>set RHOSTS</code></strong> -- the target machine</li>
+                        <li><strong><code>set LHOST</code></strong> -- your machine, for payloads that connect back to you</li>
+                        <li><strong><code>run</code></strong> -- launch the module (<strong><code>exploit</code></strong> does the same)</li>
                     </ul>
                 </div>
             </div>

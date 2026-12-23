@@ -45,7 +45,7 @@
                                 <tr><td class="p-2">Shell</td><td class="p-2">The command-line interpreter you type commands into. Bash is the common default; others include Zsh and Fish</td></tr>
                                 <tr><td class="p-2">Display server</td><td class="p-2">Draws the graphics and handles the mouse and keyboard for GUI apps. X (X11) is the old one; Wayland is now the default on most desktops</td></tr>
                                 <tr><td class="p-2">Desktop environment</td><td class="p-2">The graphical desktop: windows, panels and bundled apps. GNOME, KDE Plasma, Cinnamon and others</td></tr>
-                                <tr><td class="p-2">Utilities</td><td class="p-2">The programs that do the actual work, from ls to a web browser</td></tr>
+                                <tr><td class="p-2">Utilities</td><td class="p-2">The programs that do the actual work, from <code>ls</code> to a web browser</td></tr>
                             </table>
                         </div>
                     </div>
@@ -79,7 +79,7 @@
                     <div class="m-0 p-4">
                         <div class="description">
                             <p class="m-0">
-                                Linux has no C: or D: drives. Everything hangs off a single root, written /, and other disks and devices are mounted into it as folders. The Filesystem Hierarchy Standard (FHS) says what the top-level folders are for, so the layout is familiar across distros. Run man hier to read it on any machine.
+                                Linux has no <code>C:</code> or <code>D:</code> drives. Everything hangs off a single root, written <code>/</code>, and other disks and devices are mounted into it as folders. The Filesystem Hierarchy Standard (FHS) says what the top-level folders are for, so the layout is familiar across distros. Run <code>man hier</code> to read it on any machine.
                             </p>
                         </div>
                         <div class="table-responsive mb-3">
@@ -88,21 +88,21 @@
                                     <th class="p-2">Path</th>
                                     <th class="p-2">What's in it</th>
                                 </tr>
-                                <tr><td class="p-2">/</td><td class="p-2">The root of everything. All other folders sit under it</td></tr>
-                                <tr><td class="p-2">/bin</td><td class="p-2">Essential command programs (binaries) like ls and cp</td></tr>
-                                <tr><td class="p-2">/boot</td><td class="p-2">The bootloader, the kernel, and what's needed to start up</td></tr>
-                                <tr><td class="p-2">/dev</td><td class="p-2">Device files, one per piece of hardware</td></tr>
-                                <tr><td class="p-2">/etc</td><td class="p-2">System-wide configuration files</td></tr>
-                                <tr><td class="p-2">/home</td><td class="p-2">A folder per user for their own files</td></tr>
-                                <tr><td class="p-2">/lib</td><td class="p-2">Shared libraries the programs need</td></tr>
-                                <tr><td class="p-2">/media</td><td class="p-2">Removable media (USB drives, discs) is mounted here</td></tr>
-                                <tr><td class="p-2">/mnt</td><td class="p-2">A spot to mount other filesystems by hand</td></tr>
-                                <tr><td class="p-2">/opt</td><td class="p-2">Optional, usually third-party, software</td></tr>
-                                <tr><td class="p-2">/root</td><td class="p-2">The root user's home folder (not the same as /)</td></tr>
-                                <tr><td class="p-2">/sbin</td><td class="p-2">Admin-only command programs</td></tr>
-                                <tr><td class="p-2">/tmp</td><td class="p-2">Temporary files, usually wiped at boot. Anyone can write here, so attackers often drop files here</td></tr>
-                                <tr><td class="p-2">/usr</td><td class="p-2">Most installed programs, their libraries and manuals</td></tr>
-                                <tr><td class="p-2">/var</td><td class="p-2">Data that changes: logs, mail, caches. /var/log is the first place I look on a box</td></tr>
+                                <tr><td class="p-2"><code>/</code></td><td class="p-2">The root of everything. All other folders sit under it</td></tr>
+                                <tr><td class="p-2"><code>/bin</code></td><td class="p-2">Essential command programs (binaries) like <code>ls</code> and <code>cp</code></td></tr>
+                                <tr><td class="p-2"><code>/boot</code></td><td class="p-2">The bootloader, the kernel, and what's needed to start up</td></tr>
+                                <tr><td class="p-2"><code>/dev</code></td><td class="p-2">Device files, one per piece of hardware</td></tr>
+                                <tr><td class="p-2"><code>/etc</code></td><td class="p-2">System-wide configuration files</td></tr>
+                                <tr><td class="p-2"><code>/home</code></td><td class="p-2">A folder per user for their own files</td></tr>
+                                <tr><td class="p-2"><code>/lib</code></td><td class="p-2">Shared libraries the programs need</td></tr>
+                                <tr><td class="p-2"><code>/media</code></td><td class="p-2">Removable media (USB drives, discs) is mounted here</td></tr>
+                                <tr><td class="p-2"><code>/mnt</code></td><td class="p-2">A spot to mount other filesystems by hand</td></tr>
+                                <tr><td class="p-2"><code>/opt</code></td><td class="p-2">Optional, usually third-party, software</td></tr>
+                                <tr><td class="p-2"><code>/root</code></td><td class="p-2">The root user's home folder (not the same as <code>/</code>)</td></tr>
+                                <tr><td class="p-2"><code>/sbin</code></td><td class="p-2">Admin-only command programs</td></tr>
+                                <tr><td class="p-2"><code>/tmp</code></td><td class="p-2">Temporary files, usually wiped at boot. Anyone can write here, so attackers often drop files here</td></tr>
+                                <tr><td class="p-2"><code>/usr</code></td><td class="p-2">Most installed programs, their libraries and manuals</td></tr>
+                                <tr><td class="p-2"><code>/var</code></td><td class="p-2">Data that changes: logs, mail, caches. <code>/var/log</code> is the first place I look on a box</td></tr>
                             </table>
                         </div>
                     </div>
@@ -119,10 +119,10 @@
 #tree -L 2 /etc</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>pwd -- prints the full path of the folder you're in</li>
-                                <li>ls -la -- lists everything including hidden files (names starting with a dot), with permissions and sizes</li>
-                                <li>cd -- changes folder. cd on its own goes home, cd .. goes up one</li>
-                                <li>tree -- draws the folder as a tree. -L sets how many levels deep, -a shows hidden files, -d shows folders only</li>
+                                <li><code>pwd</code> -- prints the full path of the folder you're in</li>
+                                <li><code>ls -la</code> -- lists everything including hidden files (names starting with a dot), with permissions and sizes</li>
+                                <li><code>cd</code> -- changes folder. <code>cd</code> on its own goes home, <code>cd ..</code> goes up one</li>
+                                <li><code>tree</code> -- draws the folder as a tree. <code>-L</code> sets how many levels deep, <code>-a</code> shows hidden files, <code>-d</code> shows folders only</li>
                             </ul>
                         </div>
                         <h2>Reading and editing files</h2>
@@ -131,9 +131,9 @@
 #vim notes.txt</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>cat -- dumps a file to the screen. Good for short files</li>
-                                <li>nano -- a simple editor; the shortcuts are listed along the bottom (^O save, ^X quit)</li>
-                                <li>vim -- more powerful but modal: press i to type, Esc then :wq to save and quit</li>
+                                <li><code>cat</code> -- dumps a file to the screen. Good for short files</li>
+                                <li><code>nano</code> -- a simple editor; the shortcuts are listed along the bottom (<code>^O</code> save, <code>^X</code> quit)</li>
+                                <li><code>vim</code> -- more powerful but modal: press <code>i</code> to type, <code>Esc</code> then <code>:wq</code> to save and quit</li>
                             </ul>
                         </div>
                         <h2>Sending output to a file</h2>
@@ -141,8 +141,8 @@
 #echo "another line" >> notes.txt</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>&gt; -- writes the output to a file, replacing whatever was there</li>
-                                <li>&gt;&gt; -- adds the output to the end of the file instead</li>
+                                <li><code>&gt;</code> -- writes the output to a file, replacing whatever was there</li>
+                                <li><code>&gt;&gt;</code> -- adds the output to the end of the file instead</li>
                             </ul>
                         </div>
                     </div>
@@ -155,7 +155,7 @@
                         <h2>Reading them</h2>
                         <div class="description">
                             <p class="m-0">
-                                ls -l starts each line with ten characters, for example -rwxr-xr--. The first says the type (- a file, d a folder, l a link). The other nine are three sets of read / write / execute, for the owner, the group, and everyone else.
+                                <code>ls -l</code> starts each line with ten characters, for example <code>-rwxr-xr--</code>. The first says the type (<code>-</code> a file, <code>d</code> a folder, <code>l</code> a link). The other nine are three sets of read / write / execute, for the owner, the group, and everyone else.
                             </p>
                         </div>
                         <pre class="light-mode">-rwxr-xr--
@@ -166,20 +166,20 @@
  └ type: regular file</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>r -- read the file, or list a folder</li>
-                                <li>w -- change the file, or add and remove files in a folder</li>
-                                <li>x -- run the file, or enter a folder (cd into it)</li>
+                                <li><code>r</code> -- read the file, or list a folder</li>
+                                <li><code>w</code> -- change the file, or add and remove files in a folder</li>
+                                <li><code>x</code> -- run the file, or enter a folder (<code>cd</code> into it)</li>
                             </ul>
                         </div>
                         <h2>Setting them with numbers</h2>
                         <div class="description">
-                            <p class="m-0">Each of r, w, x has a value, and you add them up per set: r = 4, w = 2, x = 1. So rwx = 7, rw = 6, r-x = 5, r = 4.</p>
+                                <p class="m-0">Each of <code>r</code>, <code>w</code>, <code>x</code> has a value, and you add them up per set: <code>r</code> = 4, <code>w</code> = 2, <code>x</code> = 1. So <code>rwx</code> = 7, <code>rw</code> = 6, <code>r-x</code> = 5, <code>r</code> = 4.</p>
                         </div>
                         <pre class="light-mode">#chmod 764 script.sh</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>7 (owner) = rwx, 6 (group) = rw, 4 (others) = r</li>
-                                <li>A handy one is 600 (owner read/write, nobody else), used for private keys and secrets</li>
+                                <li>7 (owner) = <code>rwx</code>, 6 (group) = <code>rw</code>, 4 (others) = <code>r</code></li>
+                                <li>A handy one is <code>600</code> (owner read/write, nobody else), used for private keys and secrets</li>
                             </ul>
                         </div>
                         <h2>Setting them with letters</h2>
@@ -188,9 +188,9 @@
 #chmod -R g+w /srv/shared</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>u owner, g group, o others, a all. = sets exactly, + adds, - removes</li>
-                                <li>+x makes a file runnable, which is what you do before running your own script</li>
-                                <li>-R applies it all the way down a folder</li>
+                                <li><code>u</code> owner, <code>g</code> group, <code>o</code> others, <code>a</code> all. <code>=</code> sets exactly, <code>+</code> adds, <code>-</code> removes</li>
+                                <li><code>+x</code> makes a file runnable, which is what you do before running your own script</li>
+                                <li><code>-R</code> applies it all the way down a folder</li>
                             </ul>
                         </div>
                         <h2>Changing who owns a file</h2>
@@ -198,9 +198,70 @@
 #chgrp developers report.txt</pre>
                         <div class="description">
                             <ul class="list">
-                                <li>chown user:group -- sets the owner and group. You usually need sudo for this</li>
-                                <li>chgrp -- changes just the group</li>
-                                <li>Both take -R to apply down a whole folder</li>
+                                <li><code>chown user:group</code> -- sets the owner and group. You usually need <code>sudo</code> for this</li>
+                                <li><code>chgrp</code> -- changes just the group</li>
+                                <li>Both take <code>-R</code> to apply down a whole folder</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h1 class="p-4 pb-0" id="sudo-bash">Sudo and bash</h1>
+                <div class="component-container">
+                    <div class="m-0 p-4">
+                        <h2>Running a command as another user with sudo + bash</h2>
+                        <pre class="light-mode">sudo -u user2 /bin/bash cat /root/.ssh/id_rsa
+sudo -u user2 /bin/bash -c 'cat /root/.ssh/id_rsa'
+sudo -u user2 /bin/bash</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li><code>sudo -u user2 /bin/bash cat /root/.ssh/id_rsa</code> → Wrong. Bash treats <code>cat</code> as a script file, then attempts to execute the binary as a script, resulting in <code>cannot execute binary file</code>.</li>
+                                <li><code>sudo -u user2 /bin/bash -c 'cat /root/.ssh/id_rsa'</code> → Correct syntax. The <code>-c</code> option tells Bash to execute the next argument as a command string.</li>
+                                <li><code>sudo -u user2 /bin/bash</code> → Opens an interactive shell as <code>user2</code>, where commands can be entered directly.</li>
+                            </ul>
+                        </div>
+
+                        <h2>Reading a file vs. executing it</h2>
+                        <pre class="light-mode">/root/.ssh/id_rsa
+cat /root/.ssh/id_rsa</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li><code>/root/.ssh/id_rsa</code> on its own → Bash attempts to interpret each line in the file as a command, which can result in <code>command not found</code>.</li>
+                                <li><code>cat /root/.ssh/id_rsa</code> → Uses <code>cat</code> to print the file contents.</li>
+                                <li>Use file-reading commands such as <code>cat</code>, <code>less</code>, or <code>head</code> to inspect files rather than entering a file path as a command.</li>
+                            </ul>
+                        </div>
+
+                        <h2>Two "can't execute" errors, two causes</h2>
+                        <pre class="light-mode">command not found
+cannot execute binary file</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li><code>command not found</code> → The shell attempted to interpret file contents as commands, but could not find a matching command.</li>
+                                <li><code>cannot execute binary file</code> → Bash was given a binary executable, such as <code>/usr/bin/cat</code>, and attempted to interpret it as a script.</li>
+                                <li>The error message helps identify whether the shell is interpreting the wrong file or attempting to execute a binary incorrectly.</li>
+                            </ul>
+                        </div>
+
+                        <h2>General rule</h2>
+                        <pre class="light-mode">bash FILE
+bash -c 'COMMAND'</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li><code>bash FILE</code> → Executes the contents of FILE as a Bash script.</li>
+                                <li><code>bash -c 'COMMAND'</code> → Executes COMMAND as a Bash command string.</li>
+                                <li>Use single quotes around the command string to prevent the current shell from expanding its contents before the target shell receives it.</li>
+                            </ul>
+                        </div>
+
+                        <h2>Before escalating, check your actual rights</h2>
+                        <pre class="light-mode">sudo -l</pre>
+                        <div class="description">
+                            <ul class="list">
+                                <li><code>sudo -l</code> → Lists the commands and user identities that your account is permitted to run through sudo.</li>
+                                <li>Check the permitted target user before using the <code>-u</code> option.</li>
+                                <li>Match the <code>-u</code> argument to the permissions listed by <code>sudo -l</code>. Do not assume that you have root access.</li>
                             </ul>
                         </div>
                     </div>
@@ -212,12 +273,12 @@
                     <div class="m-0 p-4">
                         <div class="description">
                             <p class="m-0">
-                                The prompt Bash shows is set by the PS1 variable, using backslash codes that expand to live values. Handy on a pentest, where I want the user, host and full path visible at a glance. Set it for the session with export, or add it to ~/.bashrc to keep it.
+                                The prompt Bash shows is set by the <code>PS1</code> variable, using backslash codes that expand to live values. Handy on a pentest, where I want the user, host and full path visible at a glance. Set it for the session with <code>export</code>, or add it to <code>~/.bashrc</code> to keep it.
                             </p>
                         </div>
                         <pre class="light-mode">#export PS1="\u@\h:\w\$ "</pre>
                         <div class="description">
-                            <p class="m-0">That gives something like alex@kali:/var/log$. Some of the codes:</p>
+                                <p class="m-0">That gives something like <code>alex@kali:/var/log$</code>. Some of the codes:</p>
                         </div>
                         <div class="table-responsive mb-3">
                             <table class="table-bordered border w-100">
@@ -225,12 +286,12 @@
                                     <th class="p-2">Code</th>
                                     <th class="p-2">Expands to</th>
                                 </tr>
-                                <tr><td class="p-2">\u</td><td class="p-2">Username</td></tr>
-                                <tr><td class="p-2">\h / \H</td><td class="p-2">Hostname (short / full)</td></tr>
-                                <tr><td class="p-2">\w</td><td class="p-2">Full path of the current folder</td></tr>
-                                <tr><td class="p-2">\t / \T</td><td class="p-2">Time, 24-hour / 12-hour</td></tr>
-                                <tr><td class="p-2">\d</td><td class="p-2">Date, like Mon Feb 6</td></tr>
-                                <tr><td class="p-2">\n</td><td class="p-2">Newline, to split the prompt over two lines</td></tr>
+                                <tr><td class="p-2"><code>\u</code></td><td class="p-2">Username</td></tr>
+                                <tr><td class="p-2"><code>\h</code> / <code>\H</code></td><td class="p-2">Hostname (short / full)</td></tr>
+                                <tr><td class="p-2"><code>\w</code></td><td class="p-2">Full path of the current folder</td></tr>
+                                <tr><td class="p-2"><code>\t</code> / <code>\T</code></td><td class="p-2">Time, 24-hour / 12-hour</td></tr>
+                                <tr><td class="p-2"><code>\d</code></td><td class="p-2">Date, like Mon Feb 6</td></tr>
+                                <tr><td class="p-2"><code>\n</code></td><td class="p-2">Newline, to split the prompt over two lines</td></tr>
                             </table>
                         </div>
                     </div>

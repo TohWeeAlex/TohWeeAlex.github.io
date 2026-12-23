@@ -222,34 +222,34 @@ Reload privilege tables now? [Y/n]: <span class="user-input">[y]</span></pre>
                                 <p class="description">To create the database follow the command format below and change the parameters as needed:</p>
                                 <pre>mysql> create database <span class="user-input">[Database Name]</span> character set utf8mb4 collate utf8mb4_bin;</pre>
                                 <ul class="list">
-                                        <li>create database <span class="user-input">[Database Name]</span> -- Creates a database with the specified name</li>
-                                        <li>character set utf8mb4 -- Defines that the database will be using the <strong>utf8mb4</strong> Character set.</li>
-                                        <li>collate utf8mb4_bin -- Defines that strings will be sorted and compared via <strong>utf8mb4_bin.</strong></li>
+                                        <li><code>create database <span class="user-input">[Database Name]</span></code> -- Creates a database with the specified name</li>
+                                        <li><code>character set utf8mb4</code> -- Defines that the database will be using the <strong><code>utf8mb4</code></strong> Character set.</li>
+                                        <li><code>collate utf8mb4_bin</code> -- Defines that strings will be sorted and compared via <strong><code>utf8mb4_bin</code>.</strong></li>
                                     </ul>
                             </div>
                             <div class="description">
                                 <p class="description">Now we will create a user to access the database.</p>
                                 <pre>mysql> create user <span class="user-input">[Username]</span>@localhost identified by '<span class="user-input">[Password]</span>';</pre>
                                 <ul class="list">
-                                        <li>create user <span class="user-input">[Username]</span> -- Creates an account with the specified username.</li>
-                                        <li>@localhost -- Restricts this account so it can only connect from the local machine.</li>
-                                        <li>identified by '<span class="user-input">[Password]</span>' -- Specifies the account's password.</li>
+                                        <li><code>create user <span class="user-input">[Username]</span></code> -- Creates an account with the specified username.</li>
+                                        <li><code>@localhost</code> -- Restricts this account so it can only connect from the local machine.</li>
+                                        <li><code>identified by '<span class="user-input">[Password]</span>'</code> -- Specifies the account's password.</li>
                                     </ul>
                             </div>
                             <div class="description">
                                 <p class="description">Here we will specify the privileges for the user that we have created.</p>
                                 <pre>mysql> grant all privileges on <span class="user-input">[Database name]</span>.* to <span class="user-input">[Username]</span>@localhost;</pre>
                                 <ul class="list">
-                                        <li>grant all privileges -- Grants all privileges to the specified account for the specified database which include but are not limited to create, select, insert, update, delete, drop, etc.</li>
-                                        <li>on <span class="user-input">[Database name]</span>.* to <span class="user-input">[Username]</span>@localhost -- Specifies that the privileges are only granted to the user specified connected via the localhost.</li>
+                                        <li><code>grant all privileges</code> -- Grants all privileges to the specified account for the specified database which include but are not limited to <code>create</code>, <code>select</code>, <code>insert</code>, <code>update</code>, <code>delete</code>, <code>drop</code>, etc.</li>
+                                        <li><code>on <span class="user-input">[Database name]</span>.* to <span class="user-input">[Username]</span>@localhost</code> -- Specifies that the privileges are only granted to the user specified connected via the <code>localhost</code>.</li>
                                     </ul>
                             </div> 
                             <div class="description">
-                                <p class="description">Next, we will temporarily allow accounts without the SUPER privilege to create stored functions and triggers, which the Zabbix schema import needs.</p>
+                                <p class="description">Next, we will temporarily allow accounts without the <code>SUPER</code> privilege to create stored functions and triggers, which the Zabbix schema import needs.</p>
                                 <pre>mysql> set global log_bin_trust_function_creators = 1;</pre>
                                 <ul class="list">
-                                        <li>set global -- Changes a server-wide variable until the database restarts.</li>
-                                        <li>log_bin_trust_function_creators = 1 -- Allows non-super users' stored routines (functions and triggers) to use features that normally require binary-logging-safe definitions.</li>
+                                        <li><code>set global</code> -- Changes a server-wide variable until the database restarts.</li>
+                                        <li><code>log_bin_trust_function_creators = 1</code> -- Allows non-super users' stored routines (functions and triggers) to use features that normally require binary-logging-safe definitions.</li>
                                     </ul>
                                 <p class="description">Next we will need to exit the MySQL CLI.</p>
                                 <pre>mysql> quit;</pre>
@@ -258,25 +258,25 @@ Reload privilege tables now? [Y/n]: <span class="user-input">[y]</span></pre>
                                 <p class="description">We will now import the initial schema and data using a script provided by Zabbix (Zabbix needs to be installed for this step to work).</p>
                                 <pre>zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz | mysql --default-character-set=utf8mb4 -u <span class="user-input">[Username]</span> -p <span class="user-input">[Database name]</span></pre>
                                 <ul class="list">
-                                        <li>zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz -- Runs the importing script for the initial schema and data provided by Zabbix</li>
-                                        <li>mysql --default-character-set=utf8mb4 -u <span class="user-input">[Username]</span> -p <span class="user-input">[Database name]</span> -- Tells MySQL to connect as the specified user to the specified database, and to use <strong>utf8mb4</strong> character encoding for the session</li>
+                                        <li><code>zcat /usr/share/zabbix-sql-scripts/mysql/server.sql.gz</code> -- Runs the importing script for the initial schema and data provided by Zabbix</li>
+                                        <li><code>mysql --default-character-set=utf8mb4 -u <span class="user-input">[Username]</span> -p <span class="user-input">[Database name]</span></code> -- Tells MySQL to connect as the specified user to the specified database, and to use <strong><code>utf8mb4</code></strong> character encoding for the session</li>
                                     </ul>
                             </div>
                             <div class="description">
-                                <p class="description">Now we will turn log_bin_trust_function_creators back off, so that accounts without the SUPER privilege can no longer create stored functions and triggers.</p>
+                                <p class="description">Now we will turn <code>log_bin_trust_function_creators</code> back off, so that accounts without the <code>SUPER</code> privilege can no longer create stored functions and triggers.</p>
                                 <pre>mysql -u root -p
 [Input Password]
 set global log_bin_trust_function_creators = 0;
 quit;</pre>
                             </div>
                             <div class="description">
-                                <p class="description">To configure the database for Zabbix server, we will need to input the password for the database by altering the .conf file.</p>
+                                <p class="description">To configure the database for Zabbix server, we will need to input the password for the database by altering the <code>.conf</code> file.</p>
                                 <pre>sudo nano /etc/zabbix/zabbix_server.conf
 [uncomment and change the "DBPassword" variable to your <span class="user-input">[database password]</span>]
 DBPassword=<span class="user-input">[database password]</span></pre>
                             </div>
                             <div class="description">
-                                <p class="description">Next we will need to set a port for Zabbix to listen from, and a server name if you have one. We will need to alter the .conf file by uncommenting and changing the following lines:</p>
+                                <p class="description">Next we will need to set a port for Zabbix to listen from, and a server name if you have one. We will need to alter the <code>.conf</code> file by uncommenting and changing the following lines:</p>
                                 <pre>sudo nano /etc/zabbix/nginx.conf
 listen <span class="user-input">[listening port]</span>;
 server_name <span class="user-input">[Server Name]</span>;</pre>
@@ -287,7 +287,7 @@ server_name <span class="user-input">[Server Name]</span>;</pre>
 systemctl enable zabbix-server zabbix-agent nginx php8.2-fpm</pre>
                             </div>
                             <div class="description">
-                                <p class="description">With the setup done for Zabbix and the database, you can enter the webserver to follow up with the configuration for your router system logs. Just enter <span class="user-input">localhost:[listening port]</span> into the web browser, after which you will be prompted to finish the setup. If you encounter the following while finishing the setup, run the commands below to generate the locale packages and restart the system to ensure all changes are updated. Do note that the generating of locale packages may take a while (15 minutes, in my case).</p>
+                                <p class="description">With the setup done for Zabbix and the database, you can enter the webserver to follow up with the configuration for your router system logs. Just enter <span class="user-input"><code>localhost:[listening port]</code></span> into the web browser, after which you will be prompted to finish the setup. If you encounter the following while finishing the setup, run the commands below to generate the locale packages and restart the system to ensure all changes are updated. Do note that the generating of locale packages may take a while (15 minutes, in my case).</p>
                                 <img class="img-fluid" src="../../Elements/Networking/Firewall/05_Firewall.png" alt="Zabbix setup pre-requisites check showing a locale not found error for en_US" loading="lazy">
                                 <pre>sudo locale-gen en_US en_US.UTF-8
 sudo dpkg-reconfigure locales</pre>
@@ -297,7 +297,7 @@ sudo dpkg-reconfigure locales</pre>
                                 <img class="img-fluid" src="../../Elements/Networking/Firewall/06_Firewall.png" alt="Zabbix setup Configure DB connection form" loading="lazy">
                             </div>
                             <div class="description">
-                                <p class="description">With the setup done for Zabbix and the database, you can enter the webserver to follow up with the configuration for your router system logs. Just enter <span class="user-input">localhost:[listening port]</span> into the web browser and you will be prompted to login. Use the following default credentials to log in as the Zabbix superuser, where you will be able to access all configuration menus. Change this password after your first login:</p>
+                                <p class="description">With the setup done for Zabbix and the database, you can enter the webserver to follow up with the configuration for your router system logs. Just enter <span class="user-input"><code>localhost:[listening port]</code></span> into the web browser and you will be prompted to login. Use the following default credentials to log in as the Zabbix superuser, where you will be able to access all configuration menus. Change this password after your first login:</p>
                                 <img class="img-fluid" src="../../Elements/Networking/Firewall/07_Firewall.png" alt="Zabbix sign-in page" loading="lazy">
                                 <pre>*The inputs are case sensitive*
 Username=Admin

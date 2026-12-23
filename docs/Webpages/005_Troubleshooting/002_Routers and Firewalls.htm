@@ -54,7 +54,7 @@
                             </ul>
                         </div>
                         <div class="description">
-                            <p class="m-0">For DNS over TLS, every server in System > General Setup must support it, and each one needs its DNS Hostname filled in so pfSense can check its certificate. For example, 1.1.1.1 with the hostname cloudflare-dns.com.</p>
+                            <p class="m-0">For DNS over TLS, every server in System > General Setup must support it, and each one needs its DNS Hostname filled in so pfSense can check its certificate. For example, <code>1.1.1.1</code> with the hostname <code>cloudflare-dns.com</code>.</p>
                         </div>
                         <p>Link to Documentation: <a href="https://docs.netgate.com/pfsense/en/latest/services/dns/resolver-config.html">https://docs.netgate.com/pfsense/en/latest/services/dns/resolver-config.html</a></p>
 
@@ -87,12 +87,12 @@
 
                         <h2>Firewall rule packet states</h2>
                         <div class="description">
-                            <p>EdgeOS firewall rules can match on a packet's connection state, which the router tracks with connection tracking (conntrack). A rule with no state selected matches packets in every state.</p>
+                            <p>EdgeOS firewall rules can match on a packet's connection state, which the router tracks with connection tracking (<code>conntrack</code>). A rule with no state selected matches packets in every state.</p>
                             <ul class="list">
                                 <li>New -- the first packet of a connection the router hasn't seen yet. For TCP that's normally the SYN</li>
                                 <li>Established -- part of a connection the router is already tracking, in either direction</li>
                                 <li>Related -- a new connection that belongs to an existing one, such as an FTP data channel or an ICMP error about a tracked connection</li>
-                                <li>Invalid -- doesn't fit any of the above, for example a stray TCP packet with odd flags. It can be a scan, a full conntrack table, or harmless noise</li>
+                                <li>Invalid -- doesn't fit any of the above, for example a stray TCP packet with odd flags. It can be a scan, a full <code>conntrack</code> table, or harmless noise</li>
                             </ul>
                         </div>
                         <div class="description">
@@ -109,7 +109,7 @@
                         <h2>Stuck on "Translating..." after a typo</h2>
                         <div class="description">
                             <p class="m-0">
-                                When you mistype a command at the &gt; or # prompt, IOS assumes it's a hostname you want to telnet to and tries to look it up with DNS. In a lab with no DNS server, that hangs for a while. Press Ctrl + Shift + 6 to cancel the lookup. To stop it happening at all:
+                                When you mistype a command at the <code>&gt;</code> or <code>#</code> prompt, IOS assumes it's a hostname you want to telnet to and tries to look it up with DNS. In a lab with no DNS server, that hangs for a while. Press Ctrl + Shift + 6 to cancel the lookup. To stop it happening at all:
                             </p>
                         </div>
                         <pre class="light-mode">(config)#no ip domain-lookup</pre>
